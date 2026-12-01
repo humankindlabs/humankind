@@ -1024,6 +1024,53 @@ export type Database = {
           },
         ]
       }
+      assistant_handoffs: {
+        Row: {
+          answered_at: string | null
+          answered_by: string | null
+          closed_at: string | null
+          conversation_id: string
+          created_at: string
+          id: string
+          member_id: string
+          reason: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          answered_at?: string | null
+          answered_by?: string | null
+          closed_at?: string | null
+          conversation_id: string
+          created_at?: string
+          id?: string
+          member_id: string
+          reason?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          answered_at?: string | null
+          answered_by?: string | null
+          closed_at?: string | null
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          member_id?: string
+          reason?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_handoffs_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "message_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assistant_jobs: {
         Row: {
           body: string
