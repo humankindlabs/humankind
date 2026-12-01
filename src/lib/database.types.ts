@@ -2752,11 +2752,16 @@ export type Database = {
         Row: {
           author_id: string
           created_at: string
+          decline_public: boolean
           deleted_at: string | null
           department_id: string
           description: string
           downvote_count: number
           id: string
+          rejected_at: string | null
+          rejected_by: string | null
+          rejected_step: string | null
+          rejection_reason: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           reviewer_notes: string | null
@@ -2768,11 +2773,16 @@ export type Database = {
         Insert: {
           author_id: string
           created_at?: string
+          decline_public?: boolean
           deleted_at?: string | null
           department_id: string
           description: string
           downvote_count?: number
           id?: string
+          rejected_at?: string | null
+          rejected_by?: string | null
+          rejected_step?: string | null
+          rejection_reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           reviewer_notes?: string | null
@@ -2784,11 +2794,16 @@ export type Database = {
         Update: {
           author_id?: string
           created_at?: string
+          decline_public?: boolean
           deleted_at?: string | null
           department_id?: string
           description?: string
           downvote_count?: number
           id?: string
+          rejected_at?: string | null
+          rejected_by?: string | null
+          rejected_step?: string | null
+          rejection_reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           reviewer_notes?: string | null
@@ -4144,6 +4159,74 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      governance_proposal_execution: {
+        Row: {
+          done_at: string | null
+          done_by: string | null
+          done_note: string | null
+          done_url: string | null
+          due_on: string
+          in_progress_at: string | null
+          in_progress_by: string | null
+          owner_id: string | null
+          planned_at: string
+          planned_by: string | null
+          proposal_id: string
+          proven_at: string | null
+          proven_by: string | null
+          proven_note: string | null
+          proven_url: string | null
+          state: string
+          updated_at: string
+        }
+        Insert: {
+          done_at?: string | null
+          done_by?: string | null
+          done_note?: string | null
+          done_url?: string | null
+          due_on: string
+          in_progress_at?: string | null
+          in_progress_by?: string | null
+          owner_id?: string | null
+          planned_at?: string
+          planned_by?: string | null
+          proposal_id: string
+          proven_at?: string | null
+          proven_by?: string | null
+          proven_note?: string | null
+          proven_url?: string | null
+          state?: string
+          updated_at?: string
+        }
+        Update: {
+          done_at?: string | null
+          done_by?: string | null
+          done_note?: string | null
+          done_url?: string | null
+          due_on?: string
+          in_progress_at?: string | null
+          in_progress_by?: string | null
+          owner_id?: string | null
+          planned_at?: string
+          planned_by?: string | null
+          proposal_id?: string
+          proven_at?: string | null
+          proven_by?: string | null
+          proven_note?: string | null
+          proven_url?: string | null
+          state?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "governance_proposal_execution_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: true
+            referencedRelation: "governance_proposals"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       governance_proposals: {
         Row: {
@@ -6058,6 +6141,7 @@ export type Database = {
           category: string | null
           created_at: string
           decision_kind: string | null
+          decline_public: boolean
           department_id: string | null
           dept_notes: string | null
           dept_reviewed_at: string | null
@@ -6066,6 +6150,9 @@ export type Database = {
           id: string
           network: string
           protocol: string
+          rejected_at: string | null
+          rejected_by: string | null
+          rejected_step: string | null
           rejection_reason: string | null
           revised_body: string | null
           revised_title: string | null
@@ -6086,6 +6173,7 @@ export type Database = {
           category?: string | null
           created_at?: string
           decision_kind?: string | null
+          decline_public?: boolean
           department_id?: string | null
           dept_notes?: string | null
           dept_reviewed_at?: string | null
@@ -6094,6 +6182,9 @@ export type Database = {
           id?: string
           network?: string
           protocol?: string
+          rejected_at?: string | null
+          rejected_by?: string | null
+          rejected_step?: string | null
           rejection_reason?: string | null
           revised_body?: string | null
           revised_title?: string | null
@@ -6114,6 +6205,7 @@ export type Database = {
           category?: string | null
           created_at?: string
           decision_kind?: string | null
+          decline_public?: boolean
           department_id?: string | null
           dept_notes?: string | null
           dept_reviewed_at?: string | null
@@ -6122,6 +6214,9 @@ export type Database = {
           id?: string
           network?: string
           protocol?: string
+          rejected_at?: string | null
+          rejected_by?: string | null
+          rejected_step?: string | null
           rejection_reason?: string | null
           revised_body?: string | null
           revised_title?: string | null
