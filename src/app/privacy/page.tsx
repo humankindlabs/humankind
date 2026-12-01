@@ -47,6 +47,17 @@ You can opt out of SMS at any time by replying STOP to any message; reply HELP f
 Host payouts are processed through Stripe Connect. Payout, identity, and tax information that hosts provide during Stripe onboarding is collected and handled by Stripe under its own terms; we receive only limited status information (such as whether payouts are enabled) and do not store hosts' full bank details.`,
   },
   {
+    title: "Ask humankind (Our AI Guides)",
+    content: `Ask humankind is the guide in the app's Messages, by text and by voice. Its two guides, Lyra and Orion, are AI: their replies are written by AI models, not by a person, unless a member of our team steps into the conversation.
+
+• What it uses: what you write or say to it, and what it looks up in your account to help you, such as your membership, tickets and events, short notes it saves so it can remember you, and a birth chart if you give your birth details.
+• Who processes it: to answer, your messages are sent to AI providers that work for us: Anthropic (Claude), with OpenAI as a backup, and for voice calls ElevenLabs, which turns your speech into text and the reply back into speech. They process your messages to produce the reply. ElevenLabs also keeps a record of each voice call on its systems.
+• Where it is kept: your Ask humankind conversation is kept in your account with us, like your other messages. A voice call is saved as text in the same conversation.
+• Reaching a person: when you ask for a person, your name and what you asked for are passed to our team's internal chat so someone can follow up.
+• Improving the guides: our team may read Ask humankind conversations to fix problems and help you. We may also keep some of your questions, with the guides' answers, as examples to test and improve Lyra and Orion. You can turn off the keeping of examples at any time in Settings → Privacy ("Improve Ask humankind"); when you do, any examples already kept from your conversations are removed, and so is any example made from a message you unsend. We do not sell your conversations or use them for advertising.
+• Not professional advice: the guides share general information, not medical, legal or financial advice. In an emergency, call 911.`,
+  },
+  {
     title: "Sharing of Information",
     content: `We may share your information in the following circumstances:
 
@@ -130,7 +141,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p style={{ fontSize: "0.9375rem", color: "rgba(255,255,255,0.4)" }}>
-            Last updated: June 2026
+            Last updated: November 30, 2026
           </p>
           <p style={{ fontSize: "1rem", color: "rgba(255,255,255,0.55)", lineHeight: 1.75, marginTop: "1.25rem" }}>
             Humankind Center ("Humankind," "we," "us," or "our") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and share information about you when you use our platform and services — including app.humankind.center, humankind.center, the Humankind Stay booking platform at stay.humankind.center, our connected-TV applications, and our email and SMS communications.
@@ -159,7 +170,7 @@ export default function PrivacyPage() {
             See also:{" "}
             <Link href="/terms" style={{ color: "#0CB001", textDecoration: "none" }}>Terms of Use</Link>
             {" · "}
-            <Link href="https://app.humankind.center/ac/data-privacy-controls" style={{ color: "#0CB001", textDecoration: "none" }}>Your Privacy Controls</Link>
+            <Link href="https://app.humankind.center/me/privacy" style={{ color: "#0CB001", textDecoration: "none" }}>Your Privacy Controls</Link>
           </p>
         </div>
       </main>

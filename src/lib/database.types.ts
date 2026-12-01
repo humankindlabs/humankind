@@ -173,18 +173,64 @@ export type Database = {
           },
         ]
       }
+      ad_changes: {
+        Row: {
+          action: string
+          after: Json | null
+          at: string
+          before: Json | null
+          by_name: string
+          by_user: string | null
+          campaign_id: string | null
+          entity: string
+          entity_id: string
+          id: number
+        }
+        Insert: {
+          action: string
+          after?: Json | null
+          at?: string
+          before?: Json | null
+          by_name?: string
+          by_user?: string | null
+          campaign_id?: string | null
+          entity: string
+          entity_id: string
+          id?: never
+        }
+        Update: {
+          action?: string
+          after?: Json | null
+          at?: string
+          before?: Json | null
+          by_name?: string
+          by_user?: string | null
+          campaign_id?: string | null
+          entity?: string
+          entity_id?: string
+          id?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_changes_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "ad_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ad_creatives: {
         Row: {
           aspect: string
           campaign_id: string
           created_at: string
-          dayparts: string[] | null
           duration: number
+          group_id: string | null
           id: string
           link_label: string | null
           link_url: string | null
           name: string
-          placement: string
           status: string
           thumbnail: string | null
           title: string | null
@@ -195,13 +241,12 @@ export type Database = {
           aspect?: string
           campaign_id: string
           created_at?: string
-          dayparts?: string[] | null
           duration: number
+          group_id?: string | null
           id?: string
           link_label?: string | null
           link_url?: string | null
           name: string
-          placement?: string
           status?: string
           thumbnail?: string | null
           title?: string | null
@@ -212,13 +257,12 @@ export type Database = {
           aspect?: string
           campaign_id?: string
           created_at?: string
-          dayparts?: string[] | null
           duration?: number
+          group_id?: string | null
           id?: string
           link_label?: string | null
           link_url?: string | null
           name?: string
-          placement?: string
           status?: string
           thumbnail?: string | null
           title?: string | null
@@ -233,12 +277,63 @@ export type Database = {
             referencedRelation: "ad_campaigns"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "ad_creatives_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "ad_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ad_groups: {
+        Row: {
+          campaign_id: string
+          channel_slug: string | null
+          created_at: string
+          dayparts: string[] | null
+          id: string
+          name: string
+          placement: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          campaign_id: string
+          channel_slug?: string | null
+          created_at?: string
+          dayparts?: string[] | null
+          id?: string
+          name: string
+          placement?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          campaign_id?: string
+          channel_slug?: string | null
+          created_at?: string
+          dayparts?: string[] | null
+          id?: string
+          name?: string
+          placement?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_groups_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "ad_campaigns"
+            referencedColumns: ["id"]
+          },
         ]
       }
       ad_plays: {
         Row: {
-          ad_id: string
-          campaign_id: string
+          ad_id: string | null
+          campaign_id: string | null
           day: string
           device: string | null
           id: number
@@ -246,10 +341,11 @@ export type Database = {
           surface: string
           tapped: boolean
           viewer_id: string | null
+          viewer_key: string | null
         }
         Insert: {
-          ad_id: string
-          campaign_id: string
+          ad_id?: string | null
+          campaign_id?: string | null
           day?: string
           device?: string | null
           id?: never
@@ -257,10 +353,11 @@ export type Database = {
           surface: string
           tapped?: boolean
           viewer_id?: string | null
+          viewer_key?: string | null
         }
         Update: {
-          ad_id?: string
-          campaign_id?: string
+          ad_id?: string | null
+          campaign_id?: string | null
           day?: string
           device?: string | null
           id?: never
@@ -268,6 +365,7 @@ export type Database = {
           surface?: string
           tapped?: boolean
           viewer_id?: string | null
+          viewer_key?: string | null
         }
         Relationships: [
           {
@@ -865,6 +963,67 @@ export type Database = {
           },
         ]
       }
+      assistant_examples: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          id: string
+          marked_by: string | null
+          member_id: string
+          note: string | null
+          question: string
+          question_id: string | null
+          reply: string
+          reply_id: string
+        }
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          id?: string
+          marked_by?: string | null
+          member_id: string
+          note?: string | null
+          question: string
+          question_id?: string | null
+          reply: string
+          reply_id: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          marked_by?: string | null
+          member_id?: string
+          note?: string | null
+          question?: string
+          question_id?: string | null
+          reply?: string
+          reply_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_examples_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "message_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assistant_examples_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assistant_examples_reply_id_fkey"
+            columns: ["reply_id"]
+            isOneToOne: true
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assistant_jobs: {
         Row: {
           body: string
@@ -957,6 +1116,51 @@ export type Database = {
           suggested_at?: string
           suggestion?: string
           topic?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      assistant_voice_sessions: {
+        Row: {
+          agent_id: string
+          conversation_id: string | null
+          created_at: string
+          ended_at: string | null
+          guide: string
+          id: string
+          seconds: number
+          session_key: string
+          started_at: string
+          transcript: Json | null
+          transcript_saved_at: string | null
+          user_id: string
+        }
+        Insert: {
+          agent_id: string
+          conversation_id?: string | null
+          created_at?: string
+          ended_at?: string | null
+          guide: string
+          id?: string
+          seconds?: number
+          session_key: string
+          started_at?: string
+          transcript?: Json | null
+          transcript_saved_at?: string | null
+          user_id: string
+        }
+        Update: {
+          agent_id?: string
+          conversation_id?: string | null
+          created_at?: string
+          ended_at?: string | null
+          guide?: string
+          id?: string
+          seconds?: number
+          session_key?: string
+          started_at?: string
+          transcript?: Json | null
+          transcript_saved_at?: string | null
           user_id?: string
         }
         Relationships: []
@@ -5386,6 +5590,7 @@ export type Database = {
         Row: {
           analytics: boolean | null
           id: string
+          improve_ask_humankind: boolean
           marketing_communications: boolean | null
           personalised_recommendations: boolean | null
           profile_visibility: string | null
@@ -5395,6 +5600,7 @@ export type Database = {
         Insert: {
           analytics?: boolean | null
           id?: string
+          improve_ask_humankind?: boolean
           marketing_communications?: boolean | null
           personalised_recommendations?: boolean | null
           profile_visibility?: string | null
@@ -5404,6 +5610,7 @@ export type Database = {
         Update: {
           analytics?: boolean | null
           id?: string
+          improve_ask_humankind?: boolean
           marketing_communications?: boolean | null
           personalised_recommendations?: boolean | null
           profile_visibility?: string | null
@@ -10533,6 +10740,20 @@ export type Database = {
         Args: { p_idle_minutes?: number; p_lookback_days?: number }
         Returns: Json
       }
+      analytics_overview_range: {
+        Args: { date_from: string; date_to: string }
+        Returns: {
+          finishes: number
+          free_views: number
+          member_views: number
+          unique_viewers: number
+          view_starts: number
+          watch_seconds: number
+          watch_seconds_live: number
+          watch_seconds_reels: number
+          watch_seconds_video: number
+        }[]
+      }
       analytics_top_videos_range: {
         Args: { date_from: string; date_to: string; result_limit?: number }
         Returns: {
@@ -10680,6 +10901,10 @@ export type Database = {
       revoke_auth_session: { Args: { sid: string }; Returns: undefined }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      tv_activation_claim: {
+        Args: { p_code: string; p_code_hash: string; p_user_id: string }
+        Returns: string
+      }
       viewer_content_bump: {
         Args: { p: Json; p_id: string; p_type: string; p_viewer: string }
         Returns: undefined
