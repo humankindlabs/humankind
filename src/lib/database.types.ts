@@ -1173,6 +1173,7 @@ export type Database = {
           conversation_id: string | null
           created_at: string
           ended_at: string | null
+          opening: string | null
           guide: string
           id: string
           seconds: number
@@ -1187,6 +1188,7 @@ export type Database = {
           conversation_id?: string | null
           created_at?: string
           ended_at?: string | null
+          opening?: string | null
           guide: string
           id?: string
           seconds?: number
@@ -1201,6 +1203,7 @@ export type Database = {
           conversation_id?: string | null
           created_at?: string
           ended_at?: string | null
+          opening?: string | null
           guide?: string
           id?: string
           seconds?: number
