@@ -10976,6 +10976,7 @@ export type Database = {
         | "department_reply"
         | "reel_comment"
         | "message"
+        | "ad"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -11122,6 +11123,7 @@ export const Constants = {
         "department_reply",
         "reel_comment",
         "message",
+        "ad",
       ],
     },
   },
