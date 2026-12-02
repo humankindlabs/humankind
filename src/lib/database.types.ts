@@ -2750,7 +2750,10 @@ export type Database = {
       }
       department_proposals: {
         Row: {
-          author_id: string
+          voting_proposal_id: string | null
+          admin_reviewed_by: string | null
+          admin_reviewed_at: string | null
+          author_id: string | null
           created_at: string
           decline_public: boolean
           deleted_at: string | null
@@ -2771,7 +2774,10 @@ export type Database = {
           upvote_count: number
         }
         Insert: {
-          author_id: string
+          voting_proposal_id?: string | null
+          admin_reviewed_by?: string | null
+          admin_reviewed_at?: string | null
+          author_id: string | null
           created_at?: string
           decline_public?: boolean
           deleted_at?: string | null
@@ -2792,7 +2798,10 @@ export type Database = {
           upvote_count?: number
         }
         Update: {
-          author_id?: string
+          voting_proposal_id?: string | null
+          admin_reviewed_by?: string | null
+          admin_reviewed_at?: string | null
+          author_id?: string | null
           created_at?: string
           decline_public?: boolean
           deleted_at?: string | null
@@ -4160,76 +4169,172 @@ export type Database = {
         }
         Relationships: []
       }
-      governance_proposal_execution: {
+      governance_action_steps: {
         Row: {
-          done_at: string | null
-          done_by: string | null
-          done_note: string | null
-          done_url: string | null
-          due_on: string
-          in_progress_at: string | null
-          in_progress_by: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          confirmed_note: string | null
+          created_at: string
+          detail: string | null
+          due_on: string | null
+          extensions: number
+          id: string
+          idea_id: string | null
+          implemented_at: string | null
+          implemented_by: string | null
+          implemented_note: string | null
+          implemented_url: string | null
+          overdue_noticed_on: string | null
           owner_id: string | null
-          planned_at: string
-          planned_by: string | null
-          proposal_id: string
-          proven_at: string | null
-          proven_by: string | null
-          proven_note: string | null
-          proven_url: string | null
+          position: number
+          proposal_id: string | null
+          started_at: string | null
+          started_by: string | null
           state: string
+          title: string
           updated_at: string
         }
         Insert: {
-          done_at?: string | null
-          done_by?: string | null
-          done_note?: string | null
-          done_url?: string | null
-          due_on: string
-          in_progress_at?: string | null
-          in_progress_by?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          confirmed_note?: string | null
+          created_at?: string
+          detail?: string | null
+          due_on?: string | null
+          extensions?: number
+          id?: string
+          idea_id?: string | null
+          implemented_at?: string | null
+          implemented_by?: string | null
+          implemented_note?: string | null
+          implemented_url?: string | null
+          overdue_noticed_on?: string | null
           owner_id?: string | null
-          planned_at?: string
-          planned_by?: string | null
-          proposal_id: string
-          proven_at?: string | null
-          proven_by?: string | null
-          proven_note?: string | null
-          proven_url?: string | null
+          position?: number
+          proposal_id?: string | null
+          started_at?: string | null
+          started_by?: string | null
           state?: string
+          title: string
           updated_at?: string
         }
         Update: {
-          done_at?: string | null
-          done_by?: string | null
-          done_note?: string | null
-          done_url?: string | null
-          due_on?: string
-          in_progress_at?: string | null
-          in_progress_by?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          confirmed_note?: string | null
+          created_at?: string
+          detail?: string | null
+          due_on?: string | null
+          extensions?: number
+          id?: string
+          idea_id?: string | null
+          implemented_at?: string | null
+          implemented_by?: string | null
+          implemented_note?: string | null
+          implemented_url?: string | null
+          overdue_noticed_on?: string | null
           owner_id?: string | null
-          planned_at?: string
-          planned_by?: string | null
-          proposal_id?: string
-          proven_at?: string | null
-          proven_by?: string | null
-          proven_note?: string | null
-          proven_url?: string | null
+          position?: number
+          proposal_id?: string | null
+          started_at?: string | null
+          started_by?: string | null
           state?: string
+          title?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "governance_proposal_execution_proposal_id_fkey"
-            columns: ["proposal_id"]
-            isOneToOne: true
-            referencedRelation: "governance_proposals"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
+      }
+      governance_record_events: {
+        Row: {
+          actor_id: string | null
+          actor_role: string
+          admin_action_id: string | null
+          at: string
+          corrects_id: string | null
+          department_id: string | null
+          detail: Json
+          id: string
+          idea_id: string | null
+          kind: string
+          proposal_id: string | null
+          step_id: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          actor_role: string
+          admin_action_id?: string | null
+          at?: string
+          corrects_id?: string | null
+          department_id?: string | null
+          detail?: Json
+          id?: string
+          idea_id?: string | null
+          kind: string
+          proposal_id?: string | null
+          step_id?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          actor_role?: string
+          admin_action_id?: string | null
+          at?: string
+          corrects_id?: string | null
+          department_id?: string | null
+          detail?: Json
+          id?: string
+          idea_id?: string | null
+          kind?: string
+          proposal_id?: string | null
+          step_id?: string | null
+        }
+        Relationships: []
+      }
+      governance_step_extensions: {
+        Row: {
+          decided_at: string | null
+          decided_by: string | null
+          decided_note: string | null
+          from_due: string
+          id: string
+          reason: string
+          requested_at: string
+          requested_by: string | null
+          status: string
+          step_id: string
+          to_due: string
+        }
+        Insert: {
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_note?: string | null
+          from_due: string
+          id?: string
+          reason: string
+          requested_at?: string
+          requested_by?: string | null
+          status?: string
+          step_id: string
+          to_due: string
+        }
+        Update: {
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_note?: string | null
+          from_due?: string
+          id?: string
+          reason?: string
+          requested_at?: string
+          requested_by?: string | null
+          status?: string
+          step_id?: string
+          to_due?: string
+        }
+        Relationships: []
       }
       governance_proposals: {
         Row: {
+          implemented_at: string | null
+          settling_at: string | null
           anchor_payload_v: number | null
           audience: string
           ballot_root: string | null
@@ -4295,6 +4400,8 @@ export type Database = {
           voting_type: string
         }
         Insert: {
+          implemented_at?: string | null
+          settling_at?: string | null
           anchor_payload_v?: number | null
           audience?: string
           ballot_root?: string | null
@@ -4360,6 +4467,8 @@ export type Database = {
           voting_type?: string
         }
         Update: {
+          implemented_at?: string | null
+          settling_at?: string | null
           anchor_payload_v?: number | null
           audience?: string
           ballot_root?: string | null
