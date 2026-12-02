@@ -5285,6 +5285,7 @@ export type Database = {
           status: Database["public"]["Enums"]["message_conversation_status"]
           title: string | null
           updated_at: string
+          withdrawn_at: string | null
         }
         Insert: {
           created_at?: string
@@ -5298,6 +5299,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["message_conversation_status"]
           title?: string | null
           updated_at?: string
+          withdrawn_at?: string | null
         }
         Update: {
           created_at?: string
@@ -5311,6 +5313,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["message_conversation_status"]
           title?: string | null
           updated_at?: string
+          withdrawn_at?: string | null
         }
         Relationships: [
           {
