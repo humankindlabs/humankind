@@ -5880,6 +5880,8 @@ export type Database = {
           affiliate_program_visible: boolean
           archive_reason: string | null
           archived_at: string | null
+          avatar_color: string | null
+          avatar_color_src: string | null
           avatar_url: string | null
           banned_at: string | null
           banner_url: string | null
@@ -5927,6 +5929,8 @@ export type Database = {
           affiliate_program_visible?: boolean
           archive_reason?: string | null
           archived_at?: string | null
+          avatar_color?: string | null
+          avatar_color_src?: string | null
           avatar_url?: string | null
           banned_at?: string | null
           banner_url?: string | null
@@ -5974,6 +5978,8 @@ export type Database = {
           affiliate_program_visible?: boolean
           archive_reason?: string | null
           archived_at?: string | null
+          avatar_color?: string | null
+          avatar_color_src?: string | null
           avatar_url?: string | null
           banned_at?: string | null
           banner_url?: string | null
