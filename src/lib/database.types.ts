@@ -2914,6 +2914,8 @@ export type Database = {
       departments: {
         Row: {
           archived_at: string | null
+          avatar_color: string | null
+          avatar_color_src: string | null
           avatar_url: string | null
           community_access: string | null
           created_at: string
@@ -2927,6 +2929,8 @@ export type Database = {
         }
         Insert: {
           archived_at?: string | null
+          avatar_color?: string | null
+          avatar_color_src?: string | null
           avatar_url?: string | null
           community_access?: string | null
           created_at?: string
@@ -2940,6 +2944,8 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          avatar_color?: string | null
+          avatar_color_src?: string | null
           avatar_url?: string | null
           community_access?: string | null
           created_at?: string
