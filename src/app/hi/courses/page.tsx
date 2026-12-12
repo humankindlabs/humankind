@@ -7,6 +7,13 @@
 //
 // HIDDEN until John says so: robots noindex/nofollow, not in sitemap.ts, not linked from the nav, the footer or any page.
 //
+// The free course is shown here the way the app shows a course (John 12/12: "we should be offering the full Getting
+// started course on this page and use our layout"; its cover, what it is, its stages and lessons), and its lessons
+// play in the app, with no account ("when they start the course it will go to a playing page"). Until 12/12 its
+// videos were embedded on this page, beside an offer of a free account; a free account opens no course, so the
+// offer is gone (John: "Why would we offer a free account on the course page when you can't access the courses with
+// a free account").
+//
 // The libraries, prices and the free course come from the app (GET /learn/catalog, its features/learn/catalog.ts).
 // If the app cannot be reached while the site is being built, the sections it feeds are left out and the rest of the
 // page still shows. Any later time the page is made again and the app cannot be read, the last good page stays up
@@ -17,7 +24,6 @@ import type { Metadata } from "next";
 import { MarketingNav } from "@/components/marketing/marketing-nav";
 import { HomepageFooter } from "@/components/homepage/HomepageFooter";
 import { Reveal } from "@/components/marketing/reveal";
-import { FreeCoursePlayer } from "@/components/landing/courses/free-course-player";
 import { LibraryPricing, type PricingCopy } from "@/components/landing/courses/library-pricing";
 import { fill, money } from "@/components/landing/courses/format";
 import { CoursesTracker } from "@/components/landing/courses/courses-tracker";
@@ -42,21 +48,23 @@ const HERO = {
   primary: "Start the free course",
   secondary: "See the libraries",
   coverTag: "Free",
-  coverCaption: "Watch it here, no account needed",
+  coverCaption: "No account needed",
   /** shown instead of the two buttons when the app could not be reached */
   fallbackButton: "Open humankind",
 };
 
 const FREE = {
   eyebrow: "Start free",
-  intro: "Watch the whole course right here, before you buy anything. No account needed.",
-  /** {lessons} = number of video lessons, {minutes} = their running time */
-  meta: "{lessons} lessons · {minutes} min",
-  listTitle: "Lessons",
-  nowPlaying: "Lesson",
-  next: "Next lesson",
-  account: "Make a free account to keep your progress and get the certificate when you finish.",
-  accountLink: "Create a free account",
+  /** {teacher} = the course's guides, as the app names them */
+  withTeacher: "With {teacher}",
+  /** {n} = number of video lessons */
+  lessonOne: "{n} lesson",
+  lessonMany: "{n} lessons",
+  /** {minutes} = their running time */
+  about: "About {minutes} min",
+  freeTag: "Free for everyone",
+  start: "Start the course",
+  noAccount: "The whole course, no account needed.",
 };
 
 const LIBRARIES = {
@@ -122,7 +130,7 @@ const FAQ = {
     },
     {
       q: "Do I need an account to watch the free course?",
-      a: "No. Watch it right here on this page. A free account keeps your progress and gives you the certificate when you finish.",
+      a: "No. Start it from this page and it plays in the humankind app, with no account. The whole course is free.",
       /** only shown while the free course is on the page */
       freeOnly: true,
     },
@@ -132,7 +140,7 @@ const FAQ = {
     },
     {
       q: "Do I get a certificate?",
-      a: "Yes. Finish a course and its certificate is yours in the app.",
+      a: "Yes. Finish a course from the libraries and its certificate is yours in the app. The free course has no certificate.",
     },
     {
       q: "Do I need to be in a particular place?",
@@ -155,19 +163,22 @@ export const metadata: Metadata = {
 };
 
 type Price = { month: number; year: number };
-/** the "h" key of a hidden video's player link (Vimeo needs it to play the video on this page) */
-const hashOf = (url: string | null | undefined): string | null => {
-  const h = typeof url === "string" ? url.match(/[?&]h=([0-9a-f]{6,20})(?:&|$)/)?.[1] : undefined;
-  return h ?? null;
-};
+/** a lesson's length as the app's course page writes it: 64 -> "1:04" */
+const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 
 type Course = { slug: string; title: string; subtitle: string | null; cover: string | null; level: string | null; steps: number; minutes: number };
 type Catalog = {
   open: boolean;
   prices: { one: Price; all: Price; membership: Price };
   libraries: Array<{ key: string; label: string; about: string; courses: Course[] }>;
-  free: (Course & { description: string | null; lessons: Array<{ title: string; vimeoId: string; embedUrl?: string | null; seconds: number }> }) | null;
+  /** the free course as the app's course page shows it: `startPath` and each lesson's `path` are addresses in the app */
+  free: (Course & {
+    description: string | null; teacher: string | null; startPath: string;
+    stages: Array<{ title: string; summary: string | null; lessons: Array<{ title: string; seconds: number; path: string }> }>;
+  }) | null;
 };
+/** an address inside the app's Learn, and nothing else (it is joined to the app's own address) */
+const learnPath = (v: unknown): string | null => (typeof v === "string" && /^\/learn\/[A-Za-z0-9/_-]+$/.test(v) ? v : null);
 
 const isPrice = (p: unknown): p is Price =>
   !!p && typeof (p as Price).month === "number" && typeof (p as Price).year === "number";
@@ -190,8 +201,7 @@ const BUILDING = process.env.NEXT_PHASE === "phase-production-build";
  *  When it cannot be read: while the site is being built, null (the page is made without the sections it feeds).
  *  Any later time the error is thrown, and Next keeps showing the last good page and tries again on the next visit
  *  (node_modules/next/dist/docs: incremental static regeneration, "Handling uncaught exceptions"). Before, one
- *  hiccup replaced the page with the stripped one for ten minutes. A free lesson whose player link the app could not
- *  read counts as a hiccup too: the page would show Vimeo's error in its place. */
+ *  hiccup replaced the page with the stripped one for ten minutes. */
 async function getCatalog(): Promise<Catalog | null> {
   try {
     const res = await fetch(`${APP}/learn/catalog`, { next: { revalidate: 600 }, signal: AbortSignal.timeout(8000) });
@@ -209,17 +219,28 @@ async function getCatalog(): Promise<Catalog | null> {
       })
       .filter((l): l is Catalog["libraries"][number] => !!l);
     const freeCourse = readCourse(data.free);
-    const rawLessons = freeCourse && Array.isArray(data.free?.lessons) ? data.free.lessons : [];
-    const lessons = rawLessons
-      .map((l) => ({ title: text(l?.title) ?? "", vimeoId: text(l?.vimeoId) ?? "", embedUrl: text(l?.embedUrl), seconds: count(l?.seconds) }))
-      .filter((l) => l.title && /^\d+$/.test(l.vimeoId));
-    const playable = lessons.filter((l) => l.embedUrl);
-    if (playable.length < lessons.length && !BUILDING) throw new Error("a free lesson has no player link yet");
+    const stages = (freeCourse && Array.isArray(data.free?.stages) ? data.free.stages : [])
+      .map((st) => {
+        const x = (st ?? {}) as Record<string, unknown>;
+        const lessons = (Array.isArray(x.lessons) ? x.lessons : [])
+          .map((l) => {
+            const y = (l ?? {}) as Record<string, unknown>;
+            const title = text(y.title), path = learnPath(y.path);
+            return title && path ? { title, seconds: count(y.seconds), path } : null;
+          })
+          .filter((l): l is { title: string; seconds: number; path: string } => !!l);
+        return lessons.length ? { title: text(x.title) ?? "", summary: text(x.summary), lessons } : null;
+      })
+      .filter((st): st is NonNullable<Catalog["free"]>["stages"][number] => !!st);
+    // a course with no lesson to start is not shown (the app sends the first lesson's address with it)
+    const startPath = learnPath(data.free?.startPath) ?? stages[0]?.lessons[0]?.path ?? null;
     return {
       open: !!data.open,
       prices: data.prices,
       libraries,
-      free: freeCourse ? { ...freeCourse, description: text(data.free?.description), lessons: playable } : null,
+      free: freeCourse && startPath && stages.length
+        ? { ...freeCourse, description: text(data.free?.description), teacher: text(data.free?.teacher), startPath, stages }
+        : null,
     };
   } catch (err) {
     console.warn("[courses] failed to load the catalog from the app:", err);
@@ -292,13 +313,13 @@ function Check() {
 
 export default async function CoursesPage() {
   const data = await getCatalog();
-  const free = data?.free && data.free.lessons.length > 0 ? data.free : null;
+  const free = data?.free ?? null;
   const libraries = data?.libraries ?? [];
   const prices = data?.prices ?? null;
 
-  const lessons = free ? free.lessons.filter((l) => typeof l.vimeoId === "string" && /^\d+$/.test(l.vimeoId)) : [];
+  const lessons = free ? free.stages.flatMap((st) => st.lessons) : [];
+  const lessonCount = lessons.length;
   const freeMinutes = Math.max(1, Math.round(lessons.reduce((s, l) => s + (l.seconds || 0), 0) / 60));
-  const registerUrl = free ? `${APP}/register?redirect=${encodeURIComponent("/learn/" + free.slug)}` : `${APP}/register`;
 
   const priceVars = prices
     ? {
@@ -310,7 +331,7 @@ export default async function CoursesPage() {
       }
     : null;
 
-  const showFree = !!free && lessons.length > 0;
+  const showFree = !!free && lessonCount > 0;
   const showLibraries = !!prices && libraries.length > 0;
 
   return (
@@ -329,6 +350,23 @@ export default async function CoursesPage() {
         .hk-cs-cover:hover .hk-cs-cover-play { transform: translate(-50%, -50%) scale(1.06); }
         .hk-cs-cover-text { position: absolute; left: 1.25rem; right: 1.25rem; bottom: 1.1rem; }
         .hk-cs-tag { display: inline-block; background: ${GREEN}; color: #fff; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.25rem 0.7rem; border-radius: 99px; }
+        .hk-cs-course { margin-top: 1.25rem; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem; align-items: center; }
+        .hk-cs-course-cover { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 16px; border: 1px solid rgba(255,255,255,0.12); }
+        .hk-cs-facts { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 1.1rem; font-size: 0.9rem; color: rgba(255,255,255,0.6); }
+        .hk-cs-fact-tag { padding: 0.2rem 0.65rem; border-radius: 99px; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.85); font-size: 0.75rem; font-weight: 700; }
+        .hk-cs-fact-free { background: rgba(12,176,1,0.16); color: #7CE676; }
+        .hk-cs-stages { margin-top: 2.25rem; display: grid; gap: 1.75rem; }
+        .hk-cs-stage { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: start; }
+        .hk-cs-stage-title { margin: 0.15rem 0 0; font-size: 1.15rem; font-weight: 700; color: #fff; }
+        .hk-cs-stage-text { margin: 0.35rem 0 0; font-size: 0.94rem; line-height: 1.6; color: rgba(255,255,255,0.6); }
+        .hk-cs-lessons { list-style: none; margin: 0.9rem 0 0; padding: 0; border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; overflow: hidden; }
+        .hk-cs-lessons li + li { border-top: 1px solid rgba(255,255,255,0.07); }
+        .hk-cs-lessons a { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1rem; color: #fff; text-decoration: none; font-size: 0.96rem; }
+        .hk-cs-lessons a:hover { background: rgba(255,255,255,0.05); }
+        .hk-cs-lessons a:focus-visible { outline: 2px solid #5ab8ff; outline-offset: -2px; }
+        .hk-cs-lessons strong { font-weight: 600; min-width: 0; flex: 1; }
+        .hk-cs-lesson-play { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.45); display: inline-flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.85); padding-left: 2px; }
+        .hk-cs-lesson-time { flex-shrink: 0; font-size: 0.85rem; color: rgba(255,255,255,0.5); font-variant-numeric: tabular-nums; }
         .hk-cs-pay { margin-top: 2.25rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
         .hk-cs-pay > div > div { height: 100%; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); border-radius: 18px; padding: 1.5rem 1.4rem; }
         .hk-cs-pay h3 { margin: 0.9rem 0 0; font-size: 1.05rem; font-weight: 700; color: #fff; }
@@ -342,6 +380,7 @@ export default async function CoursesPage() {
         .hk-cs-faq details p { margin: 0 0 1.25rem; font-size: 0.98rem; line-height: 1.75; color: rgba(255,255,255,0.66); max-width: 64ch; }
         @media (max-width: 900px) {
           .hk-cs-hero { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
+          .hk-cs-course { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
           .hk-cs-pay { grid-template-columns: minmax(0, 1fr); }
         }
         @media (max-width: 520px) {
@@ -395,40 +434,64 @@ export default async function CoursesPage() {
         </div>
       </section>
 
-      {/* ── 2. Start free: the free course, playable on the page ── */}
+      {/* ── 2. Start free: the open course, shown as the app shows it; its lessons play in the app ── */}
       {showFree && free ? (
         <section id="start-free" className="hk-cs-anchor" style={section}>
-          <div style={{ maxWidth: "1150px", margin: "0 auto" }}>
+          <div style={{ maxWidth: "1080px", margin: "0 auto" }}>
             <Reveal direction="up">
               <Eyebrow>{FREE.eyebrow}</Eyebrow>
-              <h2 style={heading}>{free.title}</h2>
-              {free.subtitle ? <p style={{ ...body, marginTop: "0.6rem", color: "rgba(255,255,255,0.8)", maxWidth: "720px" }}>{free.subtitle}</p> : null}
-              <p style={{ ...body, marginTop: "0.6rem", maxWidth: "720px" }}>
-                {FREE.intro}{" "}
-                <span style={{ color: "rgba(255,255,255,0.45)", whiteSpace: "nowrap" }}>
-                  {fill(FREE.meta, { lessons: lessons.length, minutes: freeMinutes })}
-                </span>
-              </p>
+              <div className="hk-cs-course">
+                {free.cover ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="hk-cs-course-cover" src={free.cover} alt="" />
+                ) : null}
+                <div>
+                  <h2 style={{ ...heading, margin: 0, fontSize: "clamp(1.5rem, 3.2vw, 2rem)" }}>{free.title}</h2>
+                  {free.subtitle ? <p style={{ ...body, marginTop: "0.5rem", fontSize: "1rem" }}>{free.subtitle}</p> : null}
+                  <ul className="hk-cs-facts">
+                    {free.teacher ? <li>{fill(FREE.withTeacher, { teacher: free.teacher })}</li> : null}
+                    <li>{fill(lessonCount === 1 ? FREE.lessonOne : FREE.lessonMany, { n: lessonCount })}</li>
+                    <li>{fill(FREE.about, { minutes: freeMinutes })}</li>
+                    {free.level ? <li className="hk-cs-fact-tag">{free.level.charAt(0).toUpperCase() + free.level.slice(1)}</li> : null}
+                    <li className="hk-cs-fact-tag hk-cs-fact-free">{FREE.freeTag}</li>
+                  </ul>
+                  <div style={{ marginTop: "1.25rem", display: "flex", gap: "0.9rem", flexWrap: "wrap", alignItems: "center" }}>
+                    <a href={`${APP}${free.startPath}`} style={{ ...ctaBtn, padding: "0.75rem 1.6rem", fontSize: "0.95rem", boxShadow: "none" }}
+                      data-hk-event="landing.lesson" data-hk-action="start_course" data-hk-where="free_course">{FREE.start}</a>
+                    <span style={{ fontSize: "0.9rem", color: "rgba(255,255,255,0.5)" }}>{FREE.noAccount}</span>
+                  </div>
+                </div>
+              </div>
               {free.description ? (
-                <p style={{ ...body, marginTop: "0.6rem", fontSize: "0.98rem", maxWidth: "720px", color: "rgba(255,255,255,0.58)", whiteSpace: "pre-line" }}>
-                  {free.description}
-                </p>
+                <p style={{ ...body, marginTop: "1.75rem", fontSize: "0.98rem", maxWidth: "760px", whiteSpace: "pre-line" }}>{free.description}</p>
               ) : null}
             </Reveal>
-            <Reveal direction="zoom" delay={100} style={{ marginTop: "2rem" }}>
-              <FreeCoursePlayer
-                lessons={lessons.map((l) => ({ title: l.title, vimeoId: l.vimeoId, hash: hashOf(l.embedUrl), seconds: l.seconds }))}
-                listTitle={FREE.listTitle}
-                nowPlayingLabel={FREE.nowPlaying}
-                nextLabel={FREE.next}
-              />
-            </Reveal>
-            <Reveal direction="up">
-              <div style={{ marginTop: "1.75rem", padding: "1.1rem 1.4rem", borderRadius: "16px", border: "1px solid rgba(12,176,1,0.3)", background: "rgba(12,176,1,0.06)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.9rem 1.5rem", flexWrap: "wrap" }}>
-                <p style={{ margin: 0, fontSize: "0.98rem", lineHeight: 1.6, color: "rgba(255,255,255,0.85)" }}>{FREE.account}</p>
-                <a href={registerUrl} style={{ ...ctaBtn, padding: "0.7rem 1.6rem", fontSize: "0.95rem", boxShadow: "none" }} data-hk-event="landing.start" data-hk-where="free_course">{FREE.accountLink}</a>
-              </div>
-            </Reveal>
+            <div className="hk-cs-stages">
+              {free.stages.map((stage, index) => (
+                <Reveal key={stage.title + index} direction="up" delay={index * 80}>
+                  <div className="hk-cs-stage">
+                    <span className="hk-cs-num" aria-hidden="true">{index + 1}</span>
+                    <div style={{ minWidth: 0 }}>
+                      <h3 className="hk-cs-stage-title">{stage.title}</h3>
+                      {stage.summary ? <p className="hk-cs-stage-text">{stage.summary}</p> : null}
+                      <ul className="hk-cs-lessons">
+                        {stage.lessons.map((l) => (
+                          <li key={l.path}>
+                            <a href={`${APP}${l.path}`} data-hk-event="landing.lesson" data-hk-action="open_lesson" data-hk-where="free_course">
+                              <span className="hk-cs-lesson-play" aria-hidden="true">
+                                <svg width="10" height="12" viewBox="0 0 22 26"><path d="M2 1.5 L20.5 13 L2 24.5 Z" fill="currentColor" /></svg>
+                              </span>
+                              <strong>{l.title}</strong>
+                              {l.seconds > 0 ? <span className="hk-cs-lesson-time">{clock(l.seconds)}</span> : null}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
           </div>
         </section>
       ) : null}

@@ -4,9 +4,8 @@
 // pages"), the same way the join and earn pages do (landing_page "courses"):
 //   landing.page_view   once when the page opens, with the ad tags it was opened with
 //   landing.cta_click   the hero's buttons and the cover ("Start the free course", "See the libraries")
-//   landing.start       "Create a free account"
 //   landing.plan        a library's button, with the library and monthly or yearly
-//   landing.lesson      a free lesson starts playing (free-course-player.tsx sends it)
+//   landing.lesson      the free course is started, or one of its lessons opened, from the page (it plays in the app)
 // The page itself is drawn on the server, so its links carry what to report as data attributes and one listener here
 // reads them. A link to the app also takes this page's ad tags with it, so a sign-up is credited to the ad.
 "use client";
