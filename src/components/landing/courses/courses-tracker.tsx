@@ -3,8 +3,10 @@
 // What /hi/courses reports to the app's Insights → Pages (John 12/12: "we need to add the tracking also to insight
 // pages"), the same way the join and earn pages do (landing_page "courses"):
 //   landing.page_view   once when the page opens, with the ad tags it was opened with
-//   landing.cta_click   the hero's buttons and the cover ("Start the free course", "See the libraries")
-//   landing.plan        a library's button, with the library and monthly or yearly
+//   landing.cta_click   the hero's buttons and the cover ("Start a Course", "Get Started Today"), and a library card's
+//                       "Choose this library" (action choose_library, where = the library)
+//   landing.plan        the picker's "Continue": the libraries ticked (tier, "a,b", "all" or "none"), monthly or yearly
+//                       (every), and the membership picked (action: online, full, or member for "already a member")
 //   landing.lesson      the free course is started, or one of its lessons opened, from the page (it plays in the app)
 // The page itself is drawn on the server, so its links carry what to report as data attributes and one listener here
 // reads them. A link to the app also takes this page's ad tags with it, so a sign-up is credited to the ad.

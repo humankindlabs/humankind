@@ -14,7 +14,20 @@
 // offer is gone (John: "Why would we offer a free account on the course page when you can't access the courses with
 // a free account").
 //
-// The libraries, prices and the free course come from the app (GET /learn/catalog, its features/learn/catalog.ts).
+// The page, top to bottom (John 12/12: "(Start a Course) - drop to Getting started with humankind"; "(Get Started
+// Today) - package area so they can just purchase right away"; "the selection tool that we are creating should be
+// directly on the landing page in case they want to just get started"):
+//   1. the header, with those two buttons
+//   2. the Getting started course, built into the page as the app shows a course; its lessons play in the app
+//   3. the libraries and the courses in each
+//   4. the picker: the membership, the libraries (one or more, or all), the total, and on to the app's confirm step
+//      (components/landing/courses/course-picker.tsx)
+//   5. how paying works, and the questions
+// Who it is written for: people who already look for courses on meditation, consciousness and their own growth
+// (John: "https://www.mindvalley.com/ - review this page - don't copy but these are going to be the type of people
+// we want to attract").
+//
+// The libraries, memberships, prices and the free course come from the app (GET /learn/catalog, its features/learn/catalog.ts).
 // If the app cannot be reached while the site is being built, the sections it feeds are left out and the rest of the
 // page still shows. Any later time the page is made again and the app cannot be read, the last good page stays up
 // (getCatalog). While Learn is switched off in the app the page says the courses open soon.
@@ -24,12 +37,14 @@ import type { Metadata } from "next";
 import { MarketingNav } from "@/components/marketing/marketing-nav";
 import { HomepageFooter } from "@/components/homepage/HomepageFooter";
 import { Reveal } from "@/components/marketing/reveal";
-import { LibraryPricing, type PricingCopy } from "@/components/landing/courses/library-pricing";
+import { CoursePicker, PickLibrary, type PickerCopy, type PickerPlan } from "@/components/landing/courses/course-picker";
 import { fill, money } from "@/components/landing/courses/format";
 import { CoursesTracker } from "@/components/landing/courses/courses-tracker";
 
 const APP = (process.env.NEXT_PUBLIC_APP_URL || "https://app.humankind.center").replace(/\/+$/, "");
 const GREEN = "#0CB001";
+/** how many of a library's courses its card names before "and N more" */
+const SHOWN = 4;
 
 /* ──────────────────────────────── COPY (edit freely) ──────────────────────────────── */
 
@@ -41,12 +56,16 @@ const META = {
 
 const HERO = {
   eyebrow: "Learn at humankind",
-  title: "Courses you take at your own pace",
+  title: "Grow at your own pace, one short lesson at a time",
   body:
-    "Short video courses led by humankind's guides: Lyra, Maia and Orion. Lessons come with guided practices and quizzes, and a certificate when you finish. Most go at your own pace; a few open a lesson a day.",
+    "Meditation, consciousness, the wisdom traditions, self development and more. Short video courses led by humankind's guides, Lyra, Maia and Orion, with guided practices to try as you go.",
+  /** added to the body while the free course is on the page */
+  bodyFree: "Start with a full course, free.",
   points: ["Short video lessons", "Guided practices", "Quizzes", "A certificate for each course"],
-  primary: "Start the free course",
-  secondary: "See the libraries",
+  /** John 12/12: goes down to the Getting started course */
+  primary: "Start a Course",
+  /** John 12/12: goes down to the picker */
+  secondary: "Get Started Today",
   coverTag: "Free",
   coverCaption: "No account needed",
   /** shown instead of the two buttons when the app could not be reached */
@@ -70,32 +89,54 @@ const FREE = {
 const LIBRARIES = {
   eyebrow: "The libraries",
   title: "Choose what to learn next",
-  intro: "A library is a set of courses on one subject. Get one library, or get them all.",
-  /** shown over the cards while Learn is switched off in the app: nothing can be bought yet */
-  soon: "Courses open soon. This is what will be here on the day they do.",
-  /** under the cards; links to the "How paying works" block */
-  membershipNote: "A library needs a humankind membership.",
-  membershipLink: "How paying works",
-};
-
-const PRICING: PricingCopy = {
-  monthly: "Monthly",
-  yearly: "Yearly",
-  /** {save} = what a year costs less than twelve months of one library */
-  yearlyNote: "Yearly saves {save} a year on a library",
-  perMonth: "/ month",
-  perYear: "/ year",
+  intro: "A library is a set of courses on one subject. Take one library, a few, or all of them.",
   courseOne: "{n} course",
   courseMany: "{n} courses",
   more: "and {n} more",
-  button: "Get this library",
+  /** each card's button: ticks the library in the picker below and goes there (a screen reader hears the library's
+   *  name after it) */
+  choose: "Choose this library",
+};
+
+const PICKER_HEAD = {
+  eyebrow: "Get started today",
+  title: "Pick a library, or take them all",
+  intro: "Choose your membership and the libraries you want. Pay by the month or the year, and cancel any time.",
+};
+
+const PICKER: PickerCopy = {
+  monthly: "Monthly",
+  yearly: "Yearly",
+  /** {months} = how many months a library's year comes to less than twelve */
+  yearlyNote: "Yearly: {months} months free on each library",
+  perMonth: "/ month",
+  perYear: "/ year",
+  membershipStep: "1. Your membership",
+  membershipHint: "A library needs a humankind membership.",
+  memberTitle: "I'm already a member",
+  memberText: "Paying for a membership now? You pay only for your libraries. We check when you sign in.",
+  monthlyOnly: "monthly only",
+  librariesStep: "2. Your libraries",
+  librariesHint: "Tick one or more.",
+  courseOne: "{n} course",
+  courseMany: "{n} courses",
+  included: "Included",
   allLabel: "All libraries",
-  allBadge: "Every library",
-  /** {libraries} = how many libraries, {courses} = e.g. "24 courses" */
-  allAbout: "All {libraries} libraries in one plan: {courses}.",
-  allButton: "Get all libraries",
-  /** {library} = the library's name: what a screen reader hears for each card's button */
-  buttonFor: "Get the {library} library",
+  /** {libraries} = how many libraries, {courses} = e.g. "53 courses" */
+  allAbout: "All {libraries} libraries: {courses}, and every course added later.",
+  allBadge: "Best value",
+  /** {price} = All libraries' price for the period picked */
+  allHint: "All libraries is {price}: the same price, with every library in it.",
+  allSwitch: "Switch to All libraries",
+  summaryTitle: "Your plan",
+  /** {plan} = the membership's name */
+  membershipLine: "{plan} membership",
+  nothing: "Pick a library to continue.",
+  totalMember: "with the membership you already pay for",
+  button: "Continue",
+  after: "Next you sign in or make your account, then confirm and pay. Each library shows on your statement as its own line.",
+  /** shown over the picker while Learn is switched off in the app: nothing can be bought yet */
+  soon: "Courses open soon. This is a look at what is coming.",
 };
 
 /** tokens: {membershipMonth} {membershipYear} {oneMonth} {oneYear} {exampleTotal} */
@@ -105,7 +146,7 @@ const PAYING = {
   items: [
     {
       title: "New, or on the free plan",
-      body: "Your first checkout adds Online Access, the humankind membership ({membershipMonth} a month or {membershipYear} a year), to your library, in one checkout.",
+      body: "You start a humankind membership (Online Access is {membershipMonth} a month or {membershipYear} a year) and add your libraries to it, on one page.",
     },
     {
       title: "Already paying for a membership",
@@ -170,6 +211,8 @@ type Course = { slug: string; title: string; subtitle: string | null; cover: str
 type Catalog = {
   open: boolean;
   prices: { one: Price; all: Price; membership: Price };
+  /** the paid memberships, for the picker; `year` is null where a plan has no yearly price */
+  plans: PickerPlan[];
   libraries: Array<{ key: string; label: string; about: string; courses: Course[] }>;
   /** the free course as the app's course page shows it: `startPath` and each lesson's `path` are addresses in the app */
   free: (Course & {
@@ -218,6 +261,19 @@ async function getCatalog(): Promise<Catalog | null> {
         return key && label && courses.length ? { key, label, about: text(x.about) ?? "", courses } : null;
       })
       .filter((l): l is Catalog["libraries"][number] => !!l);
+    // the memberships the picker offers; a copy of the app from before it sent them still has Online Access's price
+    const cents = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
+    const plans = (Array.isArray(data.plans) ? data.plans : [])
+      .map((p): PickerPlan | null => {
+        const x = (p ?? {}) as Record<string, unknown>;
+        const key = x.key === "online" || x.key === "full" ? x.key : null;
+        const title = text(x.title), month = cents(x.month), year = cents(x.year);
+        if (!key || !title || (month == null && year == null)) return null;
+        const features = (Array.isArray(x.features) ? x.features : []).filter((f): f is string => typeof f === "string" && !!f).slice(0, 4);
+        return { key, title, tagline: text(x.tagline) ?? "", features, month, year };
+      })
+      .filter((p): p is PickerPlan => !!p);
+    if (!plans.length) plans.push({ key: "online", title: "Online Access", tagline: "", features: [], month: data.prices.membership.month, year: data.prices.membership.year });
     const freeCourse = readCourse(data.free);
     const stages = (freeCourse && Array.isArray(data.free?.stages) ? data.free.stages : [])
       .map((st) => {
@@ -237,6 +293,7 @@ async function getCatalog(): Promise<Catalog | null> {
     return {
       open: !!data.open,
       prices: data.prices,
+      plans,
       libraries,
       free: freeCourse && startPath && stages.length
         ? { ...freeCourse, description: text(data.free?.description), teacher: text(data.free?.teacher), startPath, stages }
@@ -367,6 +424,19 @@ export default async function CoursesPage() {
         .hk-cs-lessons strong { font-weight: 600; min-width: 0; flex: 1; }
         .hk-cs-lesson-play { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.45); display: inline-flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.85); padding-left: 2px; }
         .hk-cs-lesson-time { flex-shrink: 0; font-size: 0.85rem; color: rgba(255,255,255,0.5); font-variant-numeric: tabular-nums; }
+        .hk-cs-libs { margin-top: 2.25rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.1rem; }
+        .hk-cs-libs > div { height: 100%; }
+        .hk-cs-lib { height: 100%; display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); border-radius: 20px; padding: 1.6rem 1.5rem; }
+        .hk-cs-lib h3 { margin: 0; font-size: 1.2rem; font-weight: 800; letter-spacing: -0.01em; color: #fff; }
+        .hk-cs-lib-about { margin: 0.5rem 0 0; font-size: 0.93rem; line-height: 1.6; color: rgba(255,255,255,0.6); }
+        .hk-cs-lib-count { margin: 0.9rem 0 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: ${GREEN}; }
+        .hk-cs-lib-courses { list-style: none; margin: 0.7rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+        .hk-cs-lib-courses li { display: flex; align-items: center; gap: 0.7rem; font-size: 0.9rem; line-height: 1.35; color: rgba(255,255,255,0.82); }
+        .hk-cs-lib-thumb { width: 64px; aspect-ratio: 16 / 9; border-radius: 6px; object-fit: cover; flex-shrink: 0; background: linear-gradient(135deg, rgba(12,176,1,0.35), rgba(0,3,28,0.9)); display: block; }
+        .hk-cs-lib-more { font-size: 0.85rem; color: rgba(255,255,255,0.5); }
+        .hk-cs-lib-btn { display: block; text-align: center; border: 1px solid rgba(255,255,255,0.25); color: #fff; padding: 0.75rem 1.5rem; border-radius: 99px; font-size: 0.95rem; font-weight: 700; text-decoration: none; }
+        .hk-cs-lib-btn:hover { border-color: rgba(255,255,255,0.5); }
+        .hk-cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .hk-cs-pay { margin-top: 2.25rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
         .hk-cs-pay > div > div { height: 100%; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); border-radius: 18px; padding: 1.5rem 1.4rem; }
         .hk-cs-pay h3 { margin: 0.9rem 0 0; font-size: 1.05rem; font-weight: 700; color: #fff; }
@@ -399,7 +469,7 @@ export default async function CoursesPage() {
             <h1 style={{ ...heading, fontSize: "clamp(2.3rem, 5.2vw, 3.6rem)", letterSpacing: "-0.03em", lineHeight: 1.05, marginTop: "0.75rem" }}>
               {HERO.title}
             </h1>
-            <p style={{ ...body, fontSize: "1.12rem", maxWidth: "580px" }}>{HERO.body}</p>
+            <p style={{ ...body, fontSize: "1.12rem", maxWidth: "580px" }}>{HERO.body}{showFree ? ` ${HERO.bodyFree}` : ""}</p>
             <ul className="hk-cs-points">
               {HERO.points.map((p) => (
                 <li key={p}>
@@ -410,7 +480,7 @@ export default async function CoursesPage() {
             </ul>
             <div style={{ marginTop: "2rem", display: "flex", gap: "0.9rem", flexWrap: "wrap" }}>
               {showFree ? <a href="#start-free" style={ctaBtn} data-hk-event="landing.cta_click" data-hk-action="start_free_course" data-hk-where="hero">{HERO.primary}</a> : null}
-              {showLibraries ? <a href="#libraries" style={showFree ? ghostBtn : ctaBtn} data-hk-event="landing.cta_click" data-hk-action="see_libraries" data-hk-where="hero">{HERO.secondary}</a> : null}
+              {showLibraries ? <a href="#get-started" style={showFree ? ghostBtn : ctaBtn} data-hk-event="landing.cta_click" data-hk-action="get_started" data-hk-where="hero">{HERO.secondary}</a> : null}
               {!showFree && !showLibraries ? <a href={APP} style={ctaBtn}>{HERO.fallbackButton}</a> : null}
             </div>
           </Reveal>
@@ -496,44 +566,88 @@ export default async function CoursesPage() {
         </section>
       ) : null}
 
-      {/* ── 3. The libraries: the purchase list ── */}
-      {showLibraries && prices ? (
+      {/* ── 3. The libraries: what is in each ── */}
+      {showLibraries ? (
         <section id="libraries" className="hk-cs-anchor" style={section}>
           <div style={{ maxWidth: "1150px", margin: "0 auto" }}>
             <Reveal direction="up">
-              <div style={{ textAlign: "center", maxWidth: "640px", margin: "0 auto 2rem" }}>
+              <div style={{ textAlign: "center", maxWidth: "640px", margin: "0 auto" }}>
                 <Eyebrow>{LIBRARIES.eyebrow}</Eyebrow>
                 <h2 style={heading}>{LIBRARIES.title}</h2>
                 <p style={body}>{LIBRARIES.intro}</p>
-                {data && !data.open ? (
-                  <p role="status" style={{ margin: "1.1rem auto 0", padding: "0.7rem 1.1rem", borderRadius: "12px", border: "1px solid rgba(12,176,1,0.35)", background: "rgba(12,176,1,0.07)", fontSize: "0.95rem", color: "rgba(255,255,255,0.88)" }}>
-                    {LIBRARIES.soon}
-                  </p>
-                ) : null}
               </div>
             </Reveal>
-            <Reveal direction="up" delay={80}>
-              <LibraryPricing
-                app={APP}
-                prices={{ one: prices.one, all: prices.all }}
-                libraries={libraries.map((l) => ({
-                  key: l.key,
-                  label: l.label,
-                  about: l.about,
-                  courses: l.courses.map((c) => ({ slug: c.slug, title: c.title, cover: c.cover })),
-                }))}
-                copy={PRICING}
-              />
+            <div className="hk-cs-libs">
+              {libraries.map((l, index) => {
+                const extra = l.courses.length - SHOWN;
+                return (
+                  <Reveal key={l.key} direction="up" delay={(index % 3) * 80}>
+                    <div className="hk-cs-lib">
+                      <h3>{l.label}</h3>
+                      {l.about ? <p className="hk-cs-lib-about">{l.about}</p> : null}
+                      <p className="hk-cs-lib-count">{fill(l.courses.length === 1 ? LIBRARIES.courseOne : LIBRARIES.courseMany, { n: l.courses.length })}</p>
+                      <ul className="hk-cs-lib-courses">
+                        {l.courses.slice(0, SHOWN).map((c) => (
+                          <li key={c.slug}>
+                            {c.cover ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img className="hk-cs-lib-thumb" src={c.cover} alt="" loading="lazy" decoding="async" width={64} height={36} />
+                            ) : (
+                              <span className="hk-cs-lib-thumb" aria-hidden="true" />
+                            )}
+                            <span>{c.title}</span>
+                          </li>
+                        ))}
+                        {extra > 0 ? <li className="hk-cs-lib-more">{fill(LIBRARIES.more, { n: extra })}</li> : null}
+                      </ul>
+                      <div style={{ marginTop: "auto", paddingTop: "1.2rem" }}>
+                        <PickLibrary library={l.key} className="hk-cs-lib-btn">
+                          {LIBRARIES.choose}
+                          <span className="hk-cs-sr">: {l.label}</span>
+                        </PickLibrary>
+                      </div>
+                    </div>
+                  </Reveal>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* ── 4. Get started today: the picker ── */}
+      {showLibraries && prices && data ? (
+        <section id="get-started" className="hk-cs-anchor" style={{ ...section, background: "radial-gradient(ellipse 70% 50% at 50% 0%, rgba(12,176,1,0.08), transparent 70%)" }}>
+          <div style={{ maxWidth: "1150px", margin: "0 auto" }}>
+            <Reveal direction="up">
+              <div style={{ textAlign: "center", maxWidth: "640px", margin: "0 auto 2rem" }}>
+                <Eyebrow>{PICKER_HEAD.eyebrow}</Eyebrow>
+                <h2 style={heading}>{PICKER_HEAD.title}</h2>
+                <p style={body}>{PICKER_HEAD.intro}</p>
+              </div>
             </Reveal>
+            <CoursePicker
+              app={APP}
+              open={data.open}
+              plans={data.plans}
+              prices={{ one: prices.one, all: prices.all }}
+              libraries={libraries.map((l) => ({
+                key: l.key,
+                label: l.label,
+                about: l.about,
+                cover: l.courses.find((c) => c.cover)?.cover ?? null,
+                courses: l.courses.length,
+              }))}
+              copy={PICKER}
+            />
             <p style={{ marginTop: "1.5rem", textAlign: "center", fontSize: "0.92rem", color: "rgba(255,255,255,0.55)" }}>
-              {LIBRARIES.membershipNote}{" "}
-              <a href="#paying" style={{ color: GREEN, fontWeight: 700, textDecoration: "none" }}>{LIBRARIES.membershipLink} →</a>
+              <a href="#paying" style={{ color: GREEN, fontWeight: 700, textDecoration: "none" }}>{PAYING.eyebrow} →</a>
             </p>
           </div>
         </section>
       ) : null}
 
-      {/* ── 4. How paying works ── */}
+      {/* ── 5. How paying works ── */}
       {priceVars ? (
         <section id="paying" className="hk-cs-anchor" style={section}>
           <div style={{ maxWidth: "1050px", margin: "0 auto" }}>
@@ -559,7 +673,7 @@ export default async function CoursesPage() {
         </section>
       ) : null}
 
-      {/* ── 5. FAQ ── */}
+      {/* ── 6. FAQ ── */}
       <section id="faq" className="hk-cs-anchor" style={{ ...section, paddingBottom: "5rem" }}>
         <div style={{ maxWidth: "820px", margin: "0 auto" }}>
           <Reveal direction="up">
