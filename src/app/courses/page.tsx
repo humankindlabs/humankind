@@ -7,7 +7,9 @@
 // HIDDEN until John says so: robots noindex/nofollow, not in sitemap.ts, not linked from the nav, the footer or any page.
 //
 // The libraries, prices and the free course come from the app (GET /learn/catalog, its features/learn/catalog.ts).
-// If the app cannot be reached, the sections it feeds are left out and the rest of the page still shows.
+// If the app cannot be reached while the site is being built, the sections it feeds are left out and the rest of the
+// page still shows. Any later time the page is made again and the app cannot be read, the last good page stays up
+// (getCatalog). While Learn is switched off in the app the page says the courses open soon.
 // All the page's words are in the constants below; {tokens} are filled in from the app's data.
 import type { Metadata } from "next";
 import { MarketingNav } from "@/components/marketing/marketing-nav";
@@ -58,8 +60,10 @@ const LIBRARIES = {
   eyebrow: "The libraries",
   title: "Choose what to learn next",
   intro: "A library is a set of courses on one subject. Get one library, or get them all.",
+  /** shown over the cards while Learn is switched off in the app: nothing can be bought yet */
+  soon: "Courses open soon. This is what will be here on the day they do.",
   /** under the cards; links to the "How paying works" block */
-  membershipNote: "A humankind membership comes with every library.",
+  membershipNote: "A library needs a humankind membership.",
   membershipLink: "How paying works",
 };
 
@@ -79,16 +83,18 @@ const PRICING: PricingCopy = {
   /** {libraries} = how many libraries, {courses} = e.g. "24 courses" */
   allAbout: "All {libraries} libraries in one plan: {courses}.",
   allButton: "Get all libraries",
+  /** {library} = the library's name: what a screen reader hears for each card's button */
+  buttonFor: "Get the {library} library",
 };
 
 /** tokens: {membershipMonth} {membershipYear} {oneMonth} {oneYear} {exampleTotal} */
 const PAYING = {
   eyebrow: "How paying works",
-  title: "Courses come with a humankind membership",
+  title: "A library needs a humankind membership",
   items: [
     {
       title: "New, or on the free plan",
-      body: "Your first checkout adds Online Access, the humankind membership ({membershipMonth} a month or {membershipYear} a year), to your library, in one payment.",
+      body: "Your first checkout adds Online Access, the humankind membership ({membershipMonth} a month or {membershipYear} a year), to your library, in one checkout.",
     },
     {
       title: "Already paying for a membership",
@@ -161,23 +167,59 @@ type Catalog = {
 
 const isPrice = (p: unknown): p is Price =>
   !!p && typeof (p as Price).month === "number" && typeof (p as Price).year === "number";
+const text = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+const count = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
 
+/** a course as the page draws it, or null for an entry that is not one (so a missing piece never breaks the page) */
+function readCourse(c: unknown): Course | null {
+  const x = (c ?? {}) as Record<string, unknown>;
+  const slug = text(x.slug), title = text(x.title);
+  if (!slug || !title) return null;
+  return { slug, title, subtitle: text(x.subtitle), cover: /^https:\/\//.test(text(x.cover) ?? "") ? text(x.cover) : null, level: text(x.level), steps: count(x.steps), minutes: count(x.minutes) };
+}
+
+/** while the site is being built there is no earlier page to fall back on */
+const BUILDING = process.env.NEXT_PHASE === "phase-production-build";
+
+/** The app's list, read with an 8-second limit and checked piece by piece.
+ *
+ *  When it cannot be read: while the site is being built, null (the page is made without the sections it feeds).
+ *  Any later time the error is thrown, and Next keeps showing the last good page and tries again on the next visit
+ *  (node_modules/next/dist/docs: incremental static regeneration, "Handling uncaught exceptions"). Before, one
+ *  hiccup replaced the page with the stripped one for ten minutes. A free lesson whose player link the app could not
+ *  read counts as a hiccup too: the page would show Vimeo's error in its place. */
 async function getCatalog(): Promise<Catalog | null> {
   try {
-    const res = await fetch(`${APP}/learn/catalog`, { next: { revalidate: 600 } });
+    const res = await fetch(`${APP}/learn/catalog`, { next: { revalidate: 600 }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`status ${res.status}`);
     const data = (await res.json()) as Partial<Catalog> | null;
     if (!data || !data.prices || !isPrice(data.prices.one) || !isPrice(data.prices.all) || !isPrice(data.prices.membership)) {
       throw new Error("unexpected shape");
     }
+    const libraries = (Array.isArray(data.libraries) ? data.libraries : [])
+      .map((l) => {
+        const x = (l ?? {}) as Record<string, unknown>;
+        const key = text(x.key), label = text(x.label);
+        const courses = (Array.isArray(x.courses) ? x.courses : []).map(readCourse).filter((c): c is Course => !!c);
+        return key && label && courses.length ? { key, label, about: text(x.about) ?? "", courses } : null;
+      })
+      .filter((l): l is Catalog["libraries"][number] => !!l);
+    const freeCourse = readCourse(data.free);
+    const rawLessons = freeCourse && Array.isArray(data.free?.lessons) ? data.free.lessons : [];
+    const lessons = rawLessons
+      .map((l) => ({ title: text(l?.title) ?? "", vimeoId: text(l?.vimeoId) ?? "", embedUrl: text(l?.embedUrl), seconds: count(l?.seconds) }))
+      .filter((l) => l.title && /^\d+$/.test(l.vimeoId));
+    const playable = lessons.filter((l) => l.embedUrl);
+    if (playable.length < lessons.length && !BUILDING) throw new Error("a free lesson has no player link yet");
     return {
       open: !!data.open,
       prices: data.prices,
-      libraries: Array.isArray(data.libraries) ? data.libraries.filter((l) => l && Array.isArray(l.courses) && l.courses.length > 0) : [],
-      free: data.free && Array.isArray(data.free.lessons) ? data.free : null,
+      libraries,
+      free: freeCourse ? { ...freeCourse, description: text(data.free?.description), lessons: playable } : null,
     };
   } catch (err) {
     console.warn("[courses] failed to load the catalog from the app:", err);
+    if (!BUILDING) throw err;
     return null;
   }
 }
@@ -395,6 +437,11 @@ export default async function CoursesPage() {
                 <Eyebrow>{LIBRARIES.eyebrow}</Eyebrow>
                 <h2 style={heading}>{LIBRARIES.title}</h2>
                 <p style={body}>{LIBRARIES.intro}</p>
+                {data && !data.open ? (
+                  <p role="status" style={{ margin: "1.1rem auto 0", padding: "0.7rem 1.1rem", borderRadius: "12px", border: "1px solid rgba(12,176,1,0.35)", background: "rgba(12,176,1,0.07)", fontSize: "0.95rem", color: "rgba(255,255,255,0.88)" }}>
+                    {LIBRARIES.soon}
+                  </p>
+                ) : null}
               </div>
             </Reveal>
             <Reveal direction="up" delay={80}>

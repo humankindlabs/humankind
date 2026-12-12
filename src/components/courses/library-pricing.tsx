@@ -24,6 +24,8 @@ export type PricingCopy = {
   allBadge: string;
   allAbout: string;
   allButton: string;
+  /** {library} = the library's name, for a screen reader: seven buttons all named the same told nobody which is which */
+  buttonFor: string;
 };
 
 type Every = "month" | "year";
@@ -117,7 +119,7 @@ export function LibraryPricing({
                   <li key={c.slug}>
                     {c.cover ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img className="hk-lp-thumb" src={c.cover} alt="" loading="lazy" />
+                      <img className="hk-lp-thumb" src={c.cover} alt="" loading="lazy" decoding="async" width={64} height={36} />
                     ) : (
                       <span className="hk-lp-thumb" aria-hidden="true" />
                     )}
@@ -131,7 +133,7 @@ export function LibraryPricing({
                   {money(prices.one[every])}
                   <span> {per}</span>
                 </p>
-                <a className="hk-lp-btn" href={joinUrl(app, l.key, every)}>{copy.button}</a>
+                <a className="hk-lp-btn" href={joinUrl(app, l.key, every)} aria-label={fill(copy.buttonFor, { library: l.label })}>{copy.button}</a>
               </div>
             </div>
           );

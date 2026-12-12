@@ -78,6 +78,8 @@ export function FreeCoursePlayer({
             key={`${lesson.vimeoId}-${index}`}
             src={vimeoSrc(lesson.vimeoId, lesson.hash, picked)}
             title={lesson.title}
+            // the player is below the first screen: it loads as the visitor comes near it, not with the page
+            loading={picked ? undefined : "lazy"}
             allow="autoplay; fullscreen; picture-in-picture"
             allowFullScreen
           />
