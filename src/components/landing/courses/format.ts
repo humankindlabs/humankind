@@ -1,4 +1,4 @@
-// src/components/courses/format.ts
+// src/components/landing/courses/format.ts
 //
 // Small helpers shared by /courses and its client pieces: money from cents, and {token} filling for the page's copy.
 

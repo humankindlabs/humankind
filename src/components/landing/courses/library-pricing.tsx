@@ -1,6 +1,6 @@
-// src/components/courses/library-pricing.tsx
+// src/components/landing/courses/library-pricing.tsx
 //
-// The libraries on /courses: a monthly/yearly switch, one card per library (its courses, its price, "Get this library")
+// The libraries on /hi/courses: a monthly/yearly switch, one card per library (its courses, its price, "Get this library")
 // and the featured "All libraries" card. Checkout happens in the app at /learn/join. The words come from the page
 // (src/app/courses), with {tokens} filled in here.
 "use client";
@@ -133,7 +133,7 @@ export function LibraryPricing({
                   {money(prices.one[every])}
                   <span> {per}</span>
                 </p>
-                <a className="hk-lp-btn" href={joinUrl(app, l.key, every)} aria-label={fill(copy.buttonFor, { library: l.label })}>{copy.button}</a>
+                <a className="hk-lp-btn" href={joinUrl(app, l.key, every)} aria-label={fill(copy.buttonFor, { library: l.label })} data-hk-event="landing.plan" data-hk-tier={l.key} data-hk-every={every}>{copy.button}</a>
               </div>
             </div>
           );
@@ -161,7 +161,7 @@ export function LibraryPricing({
             {money(prices.all[every])}
             <span> {per}</span>
           </p>
-          <a className="hk-lp-cta" href={joinUrl(app, "all", every)}>{copy.allButton}</a>
+          <a className="hk-lp-cta" href={joinUrl(app, "all", every)} data-hk-event="landing.plan" data-hk-tier="all" data-hk-every={every}>{copy.allButton}</a>
         </div>
       </div>
     </div>

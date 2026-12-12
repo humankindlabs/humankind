@@ -1,10 +1,11 @@
-// src/components/courses/free-course-player.tsx
+// src/components/landing/courses/free-course-player.tsx
 //
-// The free course on /courses: a Vimeo player with the course's lessons beside it (below it on a phone). Clicking a
+// The free course on /hi/courses: a Vimeo player with the course's lessons beside it (below it on a phone). Clicking a
 // lesson switches the player to it. No account is needed to watch. The words come from the page (src/app/courses).
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { trackCourses } from "./courses-tracker";
 
 export type FreeLesson = { title: string; vimeoId: string; hash: string | null; seconds: number };
 
@@ -39,6 +40,29 @@ export function FreeCoursePlayer({
   // The first lesson waits for a press of play; a lesson picked from the list starts by itself.
   const [picked, setPicked] = useState(false);
   const lesson = lessons[index];
+
+  // A lesson that starts playing is reported once (landing.lesson), by the player's own word that it plays: the first
+  // lesson starts with a press inside Vimeo's frame, which the page cannot see any other way. Vimeo's player says
+  // "ready" to the page; the page then asks it to say "play".
+  const frame = useRef<HTMLIFrameElement | null>(null);
+  const told = useRef(new Set<number>());
+  useEffect(() => {
+    const VIMEO = "https://player.vimeo.com";
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== VIMEO || !frame.current || e.source !== frame.current.contentWindow) return;
+      let said: { event?: string } | null = null;
+      try { said = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
+      if (said?.event === "ready") {
+        frame.current.contentWindow?.postMessage(JSON.stringify({ method: "addEventListener", value: "play" }), VIMEO);
+      } else if (said?.event === "play" && !told.current.has(index)) {
+        told.current.add(index);
+        trackCourses("landing.lesson", { lesson: index + 1, of: lessons.length, title: lessons[index]?.title ?? null });
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [index, lessons]);
+
   if (!lesson) return null;
 
   const choose = (i: number) => {
@@ -75,6 +99,7 @@ export function FreeCoursePlayer({
       <div>
         <div className="hk-fc-frame">
           <iframe
+            ref={frame}
             key={`${lesson.vimeoId}-${index}`}
             src={vimeoSrc(lesson.vimeoId, lesson.hash, picked)}
             title={lesson.title}

@@ -44,6 +44,10 @@ async redirects() {
       // keep working: the query (aff, utm_*) rides through the redirect untouched.
       { source: "/join", destination: "/hi/join", permanent: true },
       { source: "/earn", destination: "/hi/earn", permanent: true },
+      // the courses page and the Full membership page sit with the other landing pages (John 12/12: "we shouldn't
+      // have these pages all over our system")
+      { source: "/courses", destination: "/hi/courses", permanent: true },
+      { source: "/full-membership", destination: "/hi/full-membership", permanent: true },
       // Auth lives on the app subdomain — bounce these off the marketing root.
       {
         source: "/register",

@@ -1,6 +1,7 @@
-// src/app/courses/page.tsx
+// src/app/hi/courses/page.tsx  (moved from /courses 12/12: John: "https://humankind.center/hi/courses - this should be
+// the url and where the landing pages sit"; /courses redirects here)
 //
-// humankind.center/courses: the marketing page for Learn at humankind (John 12/11: "we need to create a marketing page
+// humankind.center/hi/courses: the marketing page for Learn at humankind (John 12/11: "we need to create a marketing page
 // for the courses under the humankind.center site - we should offer the Getting started with humankind course for free
 // on that page so people can take the course before purchasing - the page should have a purchase list").
 //
@@ -11,13 +12,15 @@
 // page still shows. Any later time the page is made again and the app cannot be read, the last good page stays up
 // (getCatalog). While Learn is switched off in the app the page says the courses open soon.
 // All the page's words are in the constants below; {tokens} are filled in from the app's data.
+// What the page reports to the app's Insights → Pages is in components/landing/courses/courses-tracker.tsx.
 import type { Metadata } from "next";
 import { MarketingNav } from "@/components/marketing/marketing-nav";
 import { HomepageFooter } from "@/components/homepage/HomepageFooter";
 import { Reveal } from "@/components/marketing/reveal";
-import { FreeCoursePlayer } from "@/components/courses/free-course-player";
-import { LibraryPricing, type PricingCopy } from "@/components/courses/library-pricing";
-import { fill, money } from "@/components/courses/format";
+import { FreeCoursePlayer } from "@/components/landing/courses/free-course-player";
+import { LibraryPricing, type PricingCopy } from "@/components/landing/courses/library-pricing";
+import { fill, money } from "@/components/landing/courses/format";
+import { CoursesTracker } from "@/components/landing/courses/courses-tracker";
 
 const APP = (process.env.NEXT_PUBLIC_APP_URL || "https://app.humankind.center").replace(/\/+$/, "");
 const GREEN = "#0CB001";
@@ -147,6 +150,7 @@ const FAQ = {
 export const metadata: Metadata = {
   title: META.title,
   description: META.description,
+  alternates: { canonical: "https://humankind.center/hi/courses" },
   robots: { index: false, follow: false },
 };
 
@@ -346,6 +350,7 @@ export default async function CoursesPage() {
       `}</style>
 
       <MarketingNav />
+      <CoursesTracker app={APP} open={!!data?.open} />
 
       {/* ── 1. Hero ── */}
       <section style={{ padding: "4.5rem 1.5rem 4rem", background: "radial-gradient(ellipse 80% 60% at 20% 0%, rgba(12,176,1,0.12), transparent 70%)" }}>
@@ -365,15 +370,15 @@ export default async function CoursesPage() {
               ))}
             </ul>
             <div style={{ marginTop: "2rem", display: "flex", gap: "0.9rem", flexWrap: "wrap" }}>
-              {showFree ? <a href="#start-free" style={ctaBtn}>{HERO.primary}</a> : null}
-              {showLibraries ? <a href="#libraries" style={showFree ? ghostBtn : ctaBtn}>{HERO.secondary}</a> : null}
+              {showFree ? <a href="#start-free" style={ctaBtn} data-hk-event="landing.cta_click" data-hk-action="start_free_course" data-hk-where="hero">{HERO.primary}</a> : null}
+              {showLibraries ? <a href="#libraries" style={showFree ? ghostBtn : ctaBtn} data-hk-event="landing.cta_click" data-hk-action="see_libraries" data-hk-where="hero">{HERO.secondary}</a> : null}
               {!showFree && !showLibraries ? <a href={APP} style={ctaBtn}>{HERO.fallbackButton}</a> : null}
             </div>
           </Reveal>
 
           {showFree && free?.cover ? (
             <Reveal direction="left" delay={120}>
-              <a href="#start-free" className="hk-cs-cover" aria-label={`${HERO.primary}: ${free.title}`}>
+              <a href="#start-free" className="hk-cs-cover" aria-label={`${HERO.primary}: ${free.title}`} data-hk-event="landing.cta_click" data-hk-action="start_free_course" data-hk-where="cover">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={free.cover} alt="" />
                 <span className="hk-cs-cover-shade" />
@@ -421,7 +426,7 @@ export default async function CoursesPage() {
             <Reveal direction="up">
               <div style={{ marginTop: "1.75rem", padding: "1.1rem 1.4rem", borderRadius: "16px", border: "1px solid rgba(12,176,1,0.3)", background: "rgba(12,176,1,0.06)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.9rem 1.5rem", flexWrap: "wrap" }}>
                 <p style={{ margin: 0, fontSize: "0.98rem", lineHeight: 1.6, color: "rgba(255,255,255,0.85)" }}>{FREE.account}</p>
-                <a href={registerUrl} style={{ ...ctaBtn, padding: "0.7rem 1.6rem", fontSize: "0.95rem", boxShadow: "none" }}>{FREE.accountLink}</a>
+                <a href={registerUrl} style={{ ...ctaBtn, padding: "0.7rem 1.6rem", fontSize: "0.95rem", boxShadow: "none" }} data-hk-event="landing.start" data-hk-where="free_course">{FREE.accountLink}</a>
               </div>
             </Reveal>
           </div>

@@ -1,4 +1,7 @@
-// humankind.center/full-membership — Full membership landing page, designed
+// src/app/hi/full-membership/page.tsx  (moved from /full-membership 12/12: John keeps every landing page under /hi;
+// /full-membership redirects here, with the ads' tags riding through)
+//
+// humankind.center/hi/full-membership — Full membership landing page, designed
 // on the WebAI template patterns (fly-in reveals, staggered hero image grid,
 // showcase strip, testimonials, pricing, platform logo reveal) in humankind's
 // skin. All imagery is real event footage/art from the network.
@@ -26,7 +29,7 @@ export const metadata: Metadata = {
   title: "Full Membership — humankind | Sedona's Consciousness Community",
   description:
     "Become a Full member of humankind — every in-person event at Sedona's consciousness community plus all online content. Conferences, ecstatic dance, sound baths, workshops, comedy, and national acts.",
-  alternates: { canonical: "https://humankind.center/full-membership" },
+  alternates: { canonical: "https://humankind.center/hi/full-membership" },
 };
 
 const heading: React.CSSProperties = {
