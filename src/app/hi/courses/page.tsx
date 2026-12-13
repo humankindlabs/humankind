@@ -508,6 +508,9 @@ export default async function CoursesPage() {
         .hk-cs-faq details p { margin: 0 0 1.25rem; font-size: 0.98rem; line-height: 1.75; color: rgba(255,255,255,0.66); max-width: 64ch; }
         @media (max-width: 900px) {
           .hk-cs-hero { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
+          /* on a phone the header is its words and buttons only: the same picture is in the course section just
+             below (John 12/12: "don't show the header image in mobile") */
+          .hk-cs-hero-pic { display: none; }
           .hk-cs-course { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
           .hk-cs-pay { grid-template-columns: minmax(0, 1fr); }
           .hk-cs-panel { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 1.1rem; border-radius: 20px; }
@@ -546,6 +549,7 @@ export default async function CoursesPage() {
           </Reveal>
 
           {showFree && free?.cover ? (
+            <div className="hk-cs-hero-pic">
             <Reveal direction="left" delay={120}>
               <a href="#start-free" className="hk-cs-cover" aria-label={`${HERO.primary}: ${free.title}`} data-hk-event="landing.cta_click" data-hk-action="start_free_course" data-hk-where="cover">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -560,6 +564,7 @@ export default async function CoursesPage() {
                 </span>
               </a>
             </Reveal>
+            </div>
           ) : null}
         </div>
       </section>
