@@ -10,8 +10,12 @@
 //
 // By the year is what shows first (John 12/12: "show the year as the default"). All libraries is its own block under
 // the single ones, larger and in colour (John 12/12: "make our all libraries different and cooler then the others").
-// Once the single libraries ticked cost what All libraries does (three), they have All libraries: every row shows
-// "Included" and the plan says All libraries (John 12/12: "at a certain point the amount of packages you select will
+// Once the single libraries ticked cost what All libraries does (three), they have All libraries: its block is
+// ticked, every row's price reads "Included", and the plan says All libraries. Only the rows the visitor ticked stay
+// ticked: the others are not ticked for them (John 12/12: "only show the ones selected and offer the all library
+// don't select all of them for the user - just if it equals the amount of All if should select all - cuz right now
+// you select all of them and I would need to unselect all if I only wanted one or two"). So unticking one of three
+// leaves the other two, at their own price. (John 12/12: "at a certain point the amount of packages you select will
 // qualify the person for All libraries make sure we have that built in"). The app does the same when it reads the
 // link (its rules.ts, settlePicks), so the two cannot disagree.
 //
@@ -41,6 +45,8 @@ export type PickerCopy = {
   courseOne: string;
   courseMany: string;
   included: string;
+  /** under "Included" on a row while All libraries is the choice */
+  includedIn: string;
   allLabel: string;
   /** over the All libraries block */
   allOr: string;
@@ -188,7 +194,7 @@ export function CoursePicker({
         .hk-pk-rows { margin-top: 0.9rem; display: grid; gap: 0.6rem; }
         .hk-pk-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0.95rem; align-items: center; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); border-radius: 14px; padding: 0.7rem 0.95rem 0.7rem 0.7rem; }
         .hk-pk-row[data-on="true"] { border-color: ${GREEN}; background: rgba(12,176,1,0.08); }
-        .hk-pk-row[data-off="true"] { cursor: default; }
+        .hk-pk-inc { font-size: 0.98rem; color: #7CE676; }
         .hk-pk-thumb { width: 96px; aspect-ratio: 16 / 9; border-radius: 9px; object-fit: cover; display: block; background: linear-gradient(135deg, rgba(12,176,1,0.4), rgba(0,3,28,0.9)); }
         .hk-pk-row strong { display: block; font-size: 1.02rem; font-weight: 700; color: #fff; }
         .hk-pk-row-about { display: block; margin-top: 0.15rem; font-size: 0.86rem; line-height: 1.45; color: rgba(255,255,255,0.6); }
@@ -290,10 +296,11 @@ export function CoursePicker({
       <div className="hk-pk-step"><h3>{copy.librariesStep}</h3><p>{copy.librariesHint}</p></div>
       <div className="hk-pk-rows" role="group" aria-label={copy.librariesStep}>
         {libraries.map((l) => {
-          const on = all || singles.includes(l.key);
+          // ticked only if the visitor ticked it: All libraries does not tick the rows for them
+          const on = singles.includes(l.key);
           return (
-            <label key={l.key} className="hk-pk-row" data-on={on} data-off={allTicked}>
-              <input type="checkbox" checked={on} disabled={allTicked} onChange={() => toggle(l.key)} />
+            <label key={l.key} className="hk-pk-row" data-on={on}>
+              <input type="checkbox" checked={on} onChange={() => toggle(l.key)} />
               {l.cover ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img className="hk-pk-thumb" src={l.cover} alt="" loading="lazy" decoding="async" width={96} height={54} />
@@ -304,7 +311,7 @@ export function CoursePicker({
                 <span className="hk-pk-row-count">{courses(l.courses)}</span>
               </span>
               <span className="hk-pk-row-price">
-                {all ? <small style={{ fontSize: "0.88rem", color: "#7CE676" }}>{copy.included}</small> : <>{money(prices.one[every])}<small>{per}</small></>}
+                {all ? <><span className="hk-pk-inc">{copy.included}</span><small>{copy.includedIn}</small></> : <>{money(prices.one[every])}<small>{per}</small></>}
               </span>
               <Dot on={on} />
             </label>

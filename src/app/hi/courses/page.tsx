@@ -169,6 +169,7 @@ const PICKER: PickerCopy = {
   courseOne: "{n} course",
   courseMany: "{n} courses",
   included: "Included",
+  includedIn: "in All libraries",
   allLabel: "All libraries",
   /** over the All libraries block */
   allOr: "Or take everything",
