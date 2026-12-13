@@ -20,7 +20,7 @@
 //   1. the header, with those two buttons
 //   2. the Getting started course, built into the page as the app shows a course; its lessons play in the app
 //   3. the libraries, one large panel each, taken one after another as the page is scrolled: what the library is
-//      for, and every course in it with its picture and its guide (John 12/12, of mindvalley.com: "see how
+//      for, and every course in it as its picture alone, which carries its title and its guide (John 12/12: "remove the bottom text and just show the thumbnail"; and, of mindvalley.com: "see how
 //      mindvalley goes through each cat. while you are scrolling down - we should do that - please update our each
 //      course view"; components/landing/courses/sticky-stack.tsx)
 //   4. the picker: the membership, the libraries (one or more, or all), the total, and on to the app's confirm step
@@ -96,8 +96,6 @@ const LIBRARIES = {
   courseMany: "{n} courses",
   /** the small word under a library's name on its banner */
   bannerWord: "Library",
-  /** {teacher} = the course's guide or guides */
-  withTeacher: "with {teacher}",
   /** {price} = one library's monthly price */
   price: "{price} a month",
   /** each card's button: ticks the library in the picker below and goes there (a screen reader hears the library's
@@ -492,11 +490,10 @@ export default async function CoursesPage() {
         .hk-cs-lib-btn { display: inline-block; text-align: center; background: #fff; color: #00031C; padding: 0.75rem 1.6rem; border-radius: 99px; font-size: 0.95rem; font-weight: 700; text-decoration: none; }
         .hk-cs-lib-btn:hover { background: rgba(255,255,255,0.88); }
         .hk-cs-lib-btn:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 2px; }
-        .hk-cs-shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 1rem; align-content: start; }
+        .hk-cs-shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-content: start; }
         .hk-cs-shelf li { min-width: 0; text-align: center; }
         .hk-cs-shelf-pic { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: linear-gradient(135deg, hsl(var(--h) 60% 30%), hsl(var(--h) 50% 10%)); }
-        .hk-cs-shelf strong { display: block; margin-top: 0.55rem; font-size: 0.93rem; font-weight: 700; line-height: 1.3; color: #fff; }
-        .hk-cs-shelf span { display: block; margin-top: 0.15rem; font-size: 0.8rem; color: rgba(255,255,255,0.6); }
+        .hk-cs-shelf-none { display: flex; align-items: center; justify-content: center; padding: 0.5rem; font-size: 0.85rem; font-weight: 600; line-height: 1.3; color: #fff; }
         .hk-cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .hk-cs-pay { margin-top: 2.25rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
         .hk-cs-pay > div > div { height: 100%; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); border-radius: 18px; padding: 1.5rem 1.4rem; }
@@ -677,12 +674,10 @@ export default async function CoursesPage() {
                         <li key={c.slug}>
                           {c.cover ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img className="hk-cs-shelf-pic" src={c.cover} alt="" loading="lazy" decoding="async" width={320} height={180} />
+                            <img className="hk-cs-shelf-pic" src={c.cover} alt={c.title} loading="lazy" decoding="async" width={320} height={180} />
                           ) : (
-                            <span className="hk-cs-shelf-pic" aria-hidden="true" />
+                            <span className="hk-cs-shelf-pic hk-cs-shelf-none">{c.title}</span>
                           )}
-                          <strong>{c.title}</strong>
-                          {c.teacher ? <span>{fill(LIBRARIES.withTeacher, { teacher: c.teacher })}</span> : null}
                         </li>
                       ))}
                     </ul>
