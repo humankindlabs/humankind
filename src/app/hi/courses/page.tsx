@@ -170,19 +170,26 @@ const PICKER: PickerCopy = {
   courseMany: "{n} courses",
   included: "Included",
   allLabel: "All libraries",
-  /** {libraries} = how many libraries, {courses} = e.g. "53 courses" */
-  allAbout: "All {libraries} libraries: {courses}, and every course added later.",
-  allBadge: "Best value",
-  /** {price} = All libraries' price for the period picked */
-  allHint: "All libraries is {price}: the same price, with every library in it.",
-  allSwitch: "Switch to All libraries",
+  /** over the All libraries block */
+  allOr: "Or take everything",
+  /** {libraries} = how many libraries */
+  allTitle: "Get all {libraries} libraries",
+  allSub: "Every library, every course, one price",
+  /** the small marks under it; {libraries}, and {courses} = e.g. "46 courses" */
+  allChips: ["{courses}", "Every new course included"],
+  /** {libraries} for the price of {n} single ones */
+  allFor: "{libraries} libraries for the price of {n}",
+  /** one short of All libraries; {n} = how many single ones cost what All libraries does */
+  allNext: "Pick one more and you get All libraries: every library is yours.",
+  /** enough single ones ticked; {price} = All libraries' price with its period */
+  allReached: "With {n} libraries picked you get All libraries: every library is yours, {price}.",
   summaryTitle: "Your plan",
   /** {plan} = the membership's name */
   membershipLine: "{plan} membership",
   nothing: "Pick a library to continue.",
   totalMember: "with the membership you already pay for",
   button: "Continue",
-  after: "Next you sign in or make your account, then confirm and pay. Each library shows on your statement as its own line.",
+  after: "Next you sign in or make your account, then confirm and pay. Your membership and your libraries show on your statement as separate lines.",
   /** shown over the picker while Learn is switched off in the app: nothing can be bought yet */
   soon: "Courses open soon. This is a look at what is coming.",
 };
@@ -716,6 +723,7 @@ export default async function CoursesPage() {
                 about: l.about,
                 cover: l.courses.find((c) => c.cover)?.cover ?? null,
                 courses: l.courses.length,
+                hue: LIBRARY_COPY[l.key]?.hue,
               }))}
               copy={PICKER}
             />

@@ -8,6 +8,13 @@
 // they already have, and takes the payment. Nothing is paid or promised on this page: the prices are the app's
 // (its /learn/catalog), and the app works the real total out again.
 //
+// By the year is what shows first (John 12/12: "show the year as the default"). All libraries is its own block under
+// the single ones, larger and in colour (John 12/12: "make our all libraries different and cooler then the others").
+// Once the single libraries ticked cost what All libraries does (three), they have All libraries: every row shows
+// "Included" and the plan says All libraries (John 12/12: "at a certain point the amount of packages you select will
+// qualify the person for All libraries make sure we have that built in"). The app does the same when it reads the
+// link (its rules.ts, settlePicks), so the two cannot disagree.
+//
 // The words come from the page (src/app/hi/courses/page.tsx), with {tokens} filled in here.
 "use client";
 
@@ -15,7 +22,8 @@ import { useEffect, useMemo, useState } from "react";
 import { fill, money } from "./format";
 
 export type PickerPlan = { key: "online" | "full"; title: string; tagline: string; features: string[]; month: number | null; year: number | null };
-export type PickerLibrary = { key: string; label: string; about: string; cover: string | null; courses: number };
+/** `hue`: the library's colour on the page (its panel), for its ring on the All libraries banner */
+export type PickerLibrary = { key: string; label: string; about: string; cover: string | null; courses: number; hue?: number };
 export type PickerCopy = {
   monthly: string;
   yearly: string;
@@ -34,12 +42,19 @@ export type PickerCopy = {
   courseMany: string;
   included: string;
   allLabel: string;
-  /** {libraries} {courses} */
-  allAbout: string;
-  allBadge: string;
-  /** shown once the single libraries ticked cost as much as all of them; {price} = All libraries' price */
-  allHint: string;
-  allSwitch: string;
+  /** over the All libraries block */
+  allOr: string;
+  /** {libraries} = how many */
+  allTitle: string;
+  allSub: string;
+  /** the small marks under it; {libraries} {courses} (e.g. "46 courses") */
+  allChips: string[];
+  /** {libraries} {n}: every library for the price of n single ones; shown while that is fewer than all of them */
+  allFor: string;
+  /** one short of All libraries; {n} = how many single ones cost what All libraries does */
+  allNext: string;
+  /** enough single ones ticked: they have All libraries; {n} as above, {price} = its price */
+  allReached: string;
   summaryTitle: string;
   membershipLine: string;
   nothing: string;
@@ -84,10 +99,13 @@ export function CoursePicker({
   prices: { one: Price; all: Price };
   copy: PickerCopy;
 }) {
-  const [every, setEvery] = useState<Every>("month");
-  const [membership, setMembership] = useState<Membership>(() => plans[0]?.key ?? "member");
+  // by the year first, unless no membership can be paid by the year at all; and the membership picked first is one
+  // that can be paid that way
+  const [every, setEvery] = useState<Every>(() => (plans.length && !plans.some((p) => p.year != null) ? "month" : "year"));
+  const [membership, setMembership] = useState<Membership>(() => (plans.find((p) => p.year != null) ?? plans[0])?.key ?? "member");
   const [singles, setSingles] = useState<string[]>([]);
-  const [all, setAll] = useState(false);
+  /** All libraries ticked itself; enough single ones ticked comes to the same (`reached`, below) */
+  const [allTicked, setAll] = useState(false);
 
   useEffect(() => {
     const onPick = (e: Event) => {
@@ -113,14 +131,23 @@ export function CoursePicker({
     : membership;
   const plan = picked === "member" ? null : plans.find((p) => p.key === picked) ?? null;
 
-  const picks = all ? ["all"] : libraries.filter((l) => singles.includes(l.key)).map((l) => l.key);
+  const ticked = libraries.filter((l) => singles.includes(l.key)).map((l) => l.key);
+  // how many single libraries cost what All libraries does (three): at that many they have All libraries
+  const allAt = Math.max(1, Math.ceil(prices.all[every] / Math.max(1, prices.one[every])));
+  const reached = !allTicked && ticked.length >= allAt;
+  const all = allTicked || reached;
+  const picks = all ? ["all"] : ticked;
   const librariesCents = all ? prices.all[every] : picks.length * prices.one[every];
   const planCents = plan ? planPrice(plan) ?? 0 : 0;
   const total = planCents + librariesCents;
   const totalCourses = useMemo(() => libraries.reduce((n, l) => n + l.courses, 0), [libraries]);
   const courses = (n: number) => fill(n === 1 ? copy.courseOne : copy.courseMany, { n });
   const yearMonths = Math.round((prices.one.month * 12 - prices.one.year) / Math.max(1, prices.one.month));
-  const worthAll = !all && picks.length > 0 && picks.length * prices.one[every] >= prices.all[every];
+  const oneShort = !all && allAt > 1 && libraries.length >= allAt && ticked.length === allAt - 1;
+  // "N libraries for the price of n" is said only where it is exactly so
+  const exact = prices.all[every] === allAt * prices.one[every];
+  // unticking All libraries: back to the single ones ticked before it, unless those are what made it All libraries
+  const leaveAll = () => { setAll(false); if (ticked.length >= allAt) setSingles([]); };
   const nothing = !plan && picks.length === 0;
 
   const href = (() => {
@@ -170,10 +197,29 @@ export function CoursePicker({
         .hk-pk-row-price small { display: block; font-size: 0.76rem; font-weight: 600; color: rgba(255,255,255,0.5); }
         .hk-pk-box { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.4); display: inline-flex; align-items: center; justify-content: center; }
         [data-on="true"] > .hk-pk-box { border-color: ${GREEN}; background: ${GREEN}; }
-        .hk-pk-all { margin-top: 0.9rem; border-color: rgba(12,176,1,0.5); background: rgba(12,176,1,0.06); box-shadow: 0 0 40px rgba(12,176,1,0.1); }
-        .hk-pk-badge { display: inline-block; margin-left: 0.5rem; vertical-align: 0.12em; background: ${GREEN}; color: #fff; font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.18rem 0.6rem; border-radius: 99px; }
-        .hk-pk-hint { margin: 0.8rem 0 0; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; font-size: 0.9rem; color: rgba(255,255,255,0.75); }
-        .hk-pk-hint button { border: 1px solid rgba(255,255,255,0.3); background: none; color: #fff; font-family: inherit; font-size: 0.85rem; font-weight: 700; padding: 0.4rem 0.95rem; border-radius: 99px; cursor: pointer; }
+        .hk-pk-hint { margin: 0.8rem 0 0; min-height: 1.4em; font-size: 0.92rem; font-weight: 600; color: #7CE676; text-align: center; }
+        .hk-pk-or { margin: 1.4rem 0 1rem; display: flex; align-items: center; gap: 1rem; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #E9C46A; }
+        .hk-pk-or::before, .hk-pk-or::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,0.14); }
+        .hk-pk-allcard { position: relative; display: block; cursor: pointer; border-radius: 22px; overflow: hidden; border: 1.5px solid rgba(190,150,255,0.45); background: linear-gradient(180deg, #5a16a8 0%, #2a0a52 100%); box-shadow: 0 24px 70px rgba(90,22,168,0.35); transition: transform 180ms ease, box-shadow 180ms ease; }
+        .hk-pk-allcard:hover { transform: translateY(-2px); box-shadow: 0 28px 80px rgba(120,60,220,0.45); }
+        .hk-pk-allcard[data-on="true"] { border-color: ${GREEN}; box-shadow: 0 0 0 3px rgba(12,176,1,0.35), 0 24px 70px rgba(12,176,1,0.22); }
+        .hk-pk-allcard:has(input:focus-visible) { outline: 2px solid #5ab8ff; outline-offset: 3px; }
+        .hk-pk-allcard input { position: absolute; opacity: 0; pointer-events: none; }
+        .hk-pk-allart { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; aspect-ratio: 16 / 5; min-height: 150px; width: 100%; background: linear-gradient(115deg, #0b1d6e 0%, #4a1fb8 38%, #8a2be2 62%, #12a3b8 100%); background-size: 180% 180%; animation: hk-pk-drift 14s ease-in-out infinite alternate; }
+        .hk-pk-ring { position: absolute; top: 50%; aspect-ratio: 1; height: 150%; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid hsl(var(--h) 95% 78% / 0.75); background: radial-gradient(circle at 35% 30%, hsl(var(--h) 95% 75% / 0.38), hsl(var(--h) 90% 50% / 0.06) 62%); box-shadow: 0 0 46px hsl(var(--h) 95% 65% / 0.45), inset 0 0 34px hsl(var(--h) 95% 85% / 0.22); mix-blend-mode: screen; }
+        .hk-pk-allword { position: relative; z-index: 1; padding: 0 1rem; text-align: center; font-size: clamp(2rem, 7.2vw, 4.4rem); font-weight: 900; font-style: italic; line-height: 0.95; letter-spacing: -0.02em; text-transform: uppercase; color: #fff; text-shadow: 0 4px 30px rgba(10,0,40,0.65), 0 0 2px rgba(255,255,255,0.6); }
+        .hk-pk-allbody { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 1.1rem; align-items: center; padding: 1.2rem 1.4rem 1.35rem; }
+        .hk-pk-allbody strong { display: block; font-size: clamp(1.2rem, 2.4vw, 1.55rem); font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; color: #fff; }
+        .hk-pk-allsub { display: block; margin-top: 0.4rem; font-size: 0.96rem; color: rgba(255,255,255,0.85); }
+        .hk-pk-chips { margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.45rem; }
+        .hk-pk-chips span { font-size: 0.8rem; font-weight: 600; color: #fff; padding: 0.28rem 0.7rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); }
+        .hk-pk-chips .hk-pk-chip-for { border-color: transparent; background: #E9C46A; color: #2a0a52; font-weight: 800; }
+        .hk-pk-allprice { text-align: right; font-size: clamp(1.5rem, 3.4vw, 2rem); font-weight: 800; color: #fff; white-space: nowrap; letter-spacing: -0.01em; }
+        .hk-pk-allprice small { display: block; font-size: 0.82rem; font-weight: 600; letter-spacing: 0; color: rgba(255,255,255,0.75); }
+        .hk-pk-allbody .hk-pk-box { width: 28px; height: 28px; border-radius: 8px; border-color: rgba(255,255,255,0.7); }
+        .hk-pk-allcard[data-on="true"] .hk-pk-box { border-color: ${GREEN}; background: ${GREEN}; }
+        @keyframes hk-pk-drift { from { background-position: 0% 40%; } to { background-position: 100% 60%; } }
+        @media (prefers-reduced-motion: reduce) { .hk-pk-allart { animation: none; } .hk-pk-allcard { transition: none; } }
         .hk-pk-sum { margin-top: 2.25rem; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); border-radius: 18px; padding: 1.4rem 1.5rem 1.5rem; }
         .hk-pk-sum h3 { margin: 0 0 0.6rem; font-size: 1.05rem; font-weight: 800; color: #fff; }
         .hk-pk-line { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; font-size: 0.96rem; color: rgba(255,255,255,0.82); }
@@ -193,6 +239,10 @@ export function CoursePicker({
           .hk-pk-row-price small { display: inline; margin-left: 0.3rem; }
           .hk-pk-row .hk-pk-box { grid-column: 3; grid-row: 1 / span 2; }
           .hk-pk-row-about { display: none; }
+          .hk-pk-allbody { grid-template-columns: minmax(0, 1fr) auto; padding: 1rem 1.05rem 1.15rem; }
+          .hk-pk-allbody > span:first-child { grid-column: 1 / -1; }
+          .hk-pk-allprice { text-align: left; }
+          .hk-pk-allprice small { display: inline; margin-left: 0.35rem; }
         }
       `}</style>
 
@@ -242,8 +292,8 @@ export function CoursePicker({
         {libraries.map((l) => {
           const on = all || singles.includes(l.key);
           return (
-            <label key={l.key} className="hk-pk-row" data-on={on} data-off={all}>
-              <input type="checkbox" checked={on} disabled={all} onChange={() => toggle(l.key)} />
+            <label key={l.key} className="hk-pk-row" data-on={on} data-off={allTicked}>
+              <input type="checkbox" checked={on} disabled={allTicked} onChange={() => toggle(l.key)} />
               {l.cover ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img className="hk-pk-thumb" src={l.cover} alt="" loading="lazy" decoding="async" width={96} height={54} />
@@ -261,21 +311,36 @@ export function CoursePicker({
           );
         })}
       </div>
-      {worthAll ? (
-        <p className="hk-pk-hint" role="status">
-          {fill(copy.allHint, { price: money(prices.all[every]) })}
-          <button type="button" onClick={() => setAll(true)}>{copy.allSwitch}</button>
-        </p>
-      ) : null}
-      <label className="hk-pk-row hk-pk-all" data-on={all}>
-        <input type="checkbox" checked={all} onChange={() => setAll((v) => !v)} />
-        <span className="hk-pk-thumb" aria-hidden="true" style={{ display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.3rem", fontWeight: 800, color: "#fff" }}>{libraries.length}</span>
-        <span style={{ minWidth: 0 }}>
-          <strong>{copy.allLabel}{libraries.length * prices.one[every] > prices.all[every] ? <span className="hk-pk-badge">{copy.allBadge}</span> : null}</strong>
-          <span className="hk-pk-row-about" style={{ display: "block" }}>{fill(copy.allAbout, { libraries: libraries.length, courses: courses(totalCourses) })}</span>
+      <p className="hk-pk-hint" role="status">
+        {reached ? fill(copy.allReached, { n: allAt, price: `${money(prices.all[every])} ${per}` }) : oneShort ? fill(copy.allNext, { n: allAt }) : ""}
+      </p>
+
+      {/* All libraries: its own block, unlike the rows above */}
+      <div className="hk-pk-or" aria-hidden="true">{copy.allOr}</div>
+      <label className="hk-pk-allcard" data-on={all}>
+        <input type="checkbox" checked={all} onChange={() => (all ? leaveAll() : setAll(true))} />
+        <span className="hk-pk-allart" aria-hidden="true">
+          {libraries.map((l, i) => (
+            <span
+              key={l.key}
+              className="hk-pk-ring"
+              style={{ "--h": l.hue ?? (i * 47) % 360, left: `${libraries.length > 1 ? 8 + (i * 84) / (libraries.length - 1) : 50}%` } as React.CSSProperties}
+            />
+          ))}
+          <span className="hk-pk-allword">{copy.allLabel}</span>
         </span>
-        <span className="hk-pk-row-price">{money(prices.all[every])}<small>{per}</small></span>
-        <Dot on={all} />
+        <span className="hk-pk-allbody">
+          <span style={{ minWidth: 0 }}>
+            <strong>{fill(copy.allTitle, { libraries: libraries.length })}</strong>
+            <span className="hk-pk-allsub">{copy.allSub}</span>
+            <span className="hk-pk-chips">
+              {exact && libraries.length > allAt ? <span className="hk-pk-chip-for">{fill(copy.allFor, { libraries: libraries.length, n: allAt })}</span> : null}
+              {copy.allChips.map((c) => <span key={c}>{fill(c, { libraries: libraries.length, courses: courses(totalCourses) })}</span>)}
+            </span>
+          </span>
+          <span className="hk-pk-allprice">{money(prices.all[every])}<small>{per}</small></span>
+          <Dot on={all} />
+        </span>
       </label>
 
       {/* 3. what it comes to */}
