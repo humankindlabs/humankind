@@ -19,10 +19,19 @@
 // qualify the person for All libraries make sure we have that built in"). The app does the same when it reads the
 // link (its rules.ts, settlePicks), so the two cannot disagree.
 //
+// There is no "I'm already a member" choice to make (John 12/12: "wouldn't we already know that they a paying member
+// because of their login and if the goes to the next page after select a package we would make them login or create
+// an account"). A visitor signed in to humankind with a paid membership is known here (the site's own look at who is
+// signed in, hooks/use-humankind-user.ts, the same one the menu uses): the membership step says so and the total is
+// their libraries alone. Anyone else picks a membership; if they turn out to be a member when they sign in on the
+// next step, the app leaves the membership out (its features/learn/pages/join.tsx). What this page shows is a
+// look only: the app decides what is charged.
+//
 // The words come from the page (src/app/hi/courses/page.tsx), with {tokens} filled in here.
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useHumankindUser } from "@/hooks/use-humankind-user";
 import { fill, money } from "./format";
 
 export type PickerPlan = { key: "online" | "full"; title: string; tagline: string; features: string[]; month: number | null; year: number | null };
@@ -37,6 +46,10 @@ export type PickerCopy = {
   perYear: string;
   membershipStep: string;
   membershipHint: string;
+  /** under the memberships, for a member who is not signed in here: the app sees their membership when they sign in */
+  memberNote: string;
+  /** the membership step of a visitor signed in with a paid membership */
+  memberHint: string;
   memberTitle: string;
   memberText: string;
   monthlyOnly: string;
@@ -73,6 +86,8 @@ export type PickerCopy = {
 
 type Every = "month" | "year";
 type Membership = "online" | "full" | "member";
+/** the paid memberships, as the app names them (its lib/membership/tier-access.ts) */
+const PAID_TIERS = ["online", "full", "kids"];
 type Price = { month: number; year: number };
 
 const GREEN = "#0CB001";
@@ -132,7 +147,12 @@ export function CoursePicker({
   const per = every === "month" ? copy.perMonth : copy.perYear;
   const planPrice = (p: PickerPlan): number | null => p[every];
   // a plan with no price for this period (Full by the year, until the app has one) cannot be the one picked
-  const picked: Membership = membership !== "member" && planPrice(plans.find((p) => p.key === membership) ?? plans[0]) == null
+  // signed in to humankind with a paid membership: nothing to pick (nobody is known on the first paint, so it
+  // matches what the server sent)
+  const { user } = useHumankindUser();
+  const signedIn = !!user;
+  const paying = PAID_TIERS.includes(user?.tier ?? "");
+  const picked: Membership = paying ? "member" : membership !== "member" && planPrice(plans.find((p) => p.key === membership) ?? plans[0]) == null
     ? (plans.find((p) => planPrice(p) != null)?.key ?? "member")
     : membership;
   const plan = picked === "member" ? null : plans.find((p) => p.key === picked) ?? null;
@@ -178,7 +198,8 @@ export function CoursePicker({
         .hk-pk-step { margin: 2.25rem 0 0; display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
         .hk-pk-step h3 { margin: 0; font-size: 1.15rem; font-weight: 800; color: #fff; }
         .hk-pk-step p { margin: 0; font-size: 0.9rem; color: rgba(255,255,255,0.55); }
-        .hk-pk-plans { margin-top: 0.9rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
+        .hk-pk-plans { margin-top: 0.9rem; display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 0.8rem; }
+        .hk-pk-member { margin: 0.8rem 0 0; font-size: 0.9rem; line-height: 1.55; color: rgba(255,255,255,0.62); }
         .hk-pk-plan { position: relative; display: block; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); border-radius: 16px; padding: 1.1rem 1.1rem 1.2rem; }
         .hk-pk-plan[data-on="true"] { border-color: ${GREEN}; background: rgba(12,176,1,0.08); }
         .hk-pk-plan[data-off="true"] { opacity: 0.5; cursor: not-allowed; }
@@ -263,8 +284,17 @@ export function CoursePicker({
       </div>
 
       {/* 1. the membership */}
-      <div className="hk-pk-step"><h3>{copy.membershipStep}</h3><p>{copy.membershipHint}</p></div>
-      <div className="hk-pk-plans" role="radiogroup" aria-label={copy.membershipStep}>
+      <div className="hk-pk-step"><h3>{copy.membershipStep}</h3><p>{paying ? copy.memberHint : copy.membershipHint}</p></div>
+      {paying ? (
+        <div className="hk-pk-plans" style={{ "--n": 1 } as React.CSSProperties}>
+          <div className="hk-pk-plan" data-on="true" style={{ cursor: "default" }}>
+            <Dot on round />
+            <strong>{copy.memberTitle}</strong>
+            <span className="hk-pk-plan-text">{copy.memberText}</span>
+          </div>
+        </div>
+      ) : (<>
+      <div className="hk-pk-plans" role="radiogroup" aria-label={copy.membershipStep} style={{ "--n": Math.min(Math.max(plans.length, 1), 3) } as React.CSSProperties}>
         {plans.map((p) => {
           const cents = planPrice(p);
           const off = cents == null;
@@ -284,13 +314,10 @@ export function CoursePicker({
             </label>
           );
         })}
-        <label className="hk-pk-plan" data-on={picked === "member"}>
-          <input type="radio" name="hk-pk-membership" checked={picked === "member"} onChange={() => setMembership("member")} />
-          <Dot on={picked === "member"} round />
-          <strong>{copy.memberTitle}</strong>
-          <span className="hk-pk-plan-text">{copy.memberText}</span>
-        </label>
       </div>
+      {/* a member who is not signed in here: the app's next step signs them in and leaves the membership out */}
+      {signedIn ? null : <p className="hk-pk-member">{copy.memberNote}</p>}
+      </>)}
 
       {/* 2. the libraries */}
       <div className="hk-pk-step"><h3>{copy.librariesStep}</h3><p>{copy.librariesHint}</p></div>

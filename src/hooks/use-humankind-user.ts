@@ -68,11 +68,11 @@ function writeCache(user: HumankindUser | null) {
 }
 
 export function useHumankindUser() {
-  // Initialize from cache if available — avoids loading flash on subsequent navs
-  const cached = typeof window !== "undefined" ? readCache() : null;
-
-  const [user, setUser] = useState<HumankindUser | null>(cached?.user ?? null);
-  const [loading, setLoading] = useState<boolean>(!cached);
+  // Starts empty in the browser as on the server; the cache is read in the effect below, right after the first paint.
+  // (Reading it here made a signed-in visitor's first paint differ from the HTML the server sent, so React threw
+  // that HTML away and drew the page again: 12/12.)
+  const [user, setUser] = useState<HumankindUser | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
