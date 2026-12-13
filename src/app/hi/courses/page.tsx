@@ -19,7 +19,10 @@
 // directly on the landing page in case they want to just get started"):
 //   1. the header, with those two buttons
 //   2. the Getting started course, built into the page as the app shows a course; its lessons play in the app
-//   3. the libraries and the courses in each
+//   3. the libraries, one large panel each, taken one after another as the page is scrolled: what the library is
+//      for, and every course in it with its picture and its guide (John 12/12, of mindvalley.com: "see how
+//      mindvalley goes through each cat. while you are scrolling down - we should do that - please update our each
+//      course view"; components/landing/courses/sticky-stack.tsx)
 //   4. the picker: the membership, the libraries (one or more, or all), the total, and on to the app's confirm step
 //      (components/landing/courses/course-picker.tsx)
 //   5. how paying works, and the questions
@@ -40,11 +43,10 @@ import { Reveal } from "@/components/marketing/reveal";
 import { CoursePicker, PickLibrary, type PickerCopy, type PickerPlan } from "@/components/landing/courses/course-picker";
 import { fill, money } from "@/components/landing/courses/format";
 import { CoursesTracker } from "@/components/landing/courses/courses-tracker";
+import { StickyStack } from "@/components/landing/courses/sticky-stack";
 
 const APP = (process.env.NEXT_PUBLIC_APP_URL || "https://app.humankind.center").replace(/\/+$/, "");
 const GREEN = "#0CB001";
-/** how many of a library's courses its card names before "and N more" */
-const SHOWN = 4;
 
 /* ──────────────────────────────── COPY (edit freely) ──────────────────────────────── */
 
@@ -92,10 +94,58 @@ const LIBRARIES = {
   intro: "A library is a set of courses on one subject. Take one library, a few, or all of them.",
   courseOne: "{n} course",
   courseMany: "{n} courses",
-  more: "and {n} more",
+  /** the small word under a library's name on its banner */
+  bannerWord: "Library",
+  /** {teacher} = the course's guide or guides */
+  withTeacher: "with {teacher}",
+  /** {price} = one library's monthly price */
+  price: "{price} a month",
   /** each card's button: ticks the library in the picker below and goes there (a screen reader hears the library's
    *  name after it) */
   choose: "Choose this library",
+};
+
+/** What each library's panel says, by the library's key in the app (a library not listed here shows its name, the
+ *  app's line about it and its courses). `hue` colours its banner and panel. `note` is a line that must stay with it:
+ *  the money courses keep "not financial advice". */
+const LIBRARY_COPY: Record<string, { hue: number; head: string; points: string[]; note?: string }> = {
+  "meditation-breath": {
+    hue: 172,
+    head: "A practice you can keep",
+    points: ["Learn to sit, breathe and settle, one step at a time", "Build a daily practice that fits your life", "Go further with breath, energy and Reiki"],
+  },
+  consciousness: {
+    hue: 222,
+    head: "Understand your own awareness",
+    points: ["See how attention and awareness work", "Work with your dreams, and wake up inside them", "Bring more awareness into ordinary days"],
+  },
+  "higher-self": {
+    hue: 268,
+    head: "Listen within",
+    points: ["Ground yourself and hear your own guidance", "Get to know the chakras, the seven and beyond", "Explore intuition and channeling, with care"],
+  },
+  "self-development": {
+    hue: 128,
+    head: "Grow on purpose",
+    points: ["Know yourself, and what you are here for", "Turn your inner critic into an ally", "Build kinder habits, a clearer mind and better relationships"],
+  },
+  "wisdom-traditions": {
+    hue: 34,
+    head: "Old teachings for life now",
+    points: ["Read the Tao Te Ching and the Bhagavad Gita, chapter by chapter", "Meet Zen, the Sufi path and Marcus Aurelius in plain words", "Take one idea at a time into your day"],
+  },
+  "money-wallet": {
+    hue: 190,
+    head: "Money and crypto, in plain words",
+    points: ["Understand crypto, wallets and holding your own keys", "Use your humankind wallet with confidence", "Know what to watch for, and stay safe"],
+    note: "Education only, not financial advice.",
+  },
+  sovereignty: {
+    hue: 208,
+    head: "Know your standing",
+    points: ["What status and standing are, as the law and the courts have them", "Every step shown with its sources"],
+    note: "Education only, not legal advice.",
+  },
 };
 
 const PICKER_HEAD = {
@@ -207,7 +257,7 @@ type Price = { month: number; year: number };
 /** a lesson's length as the app's course page writes it: 64 -> "1:04" */
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 
-type Course = { slug: string; title: string; subtitle: string | null; cover: string | null; level: string | null; steps: number; minutes: number };
+type Course = { slug: string; title: string; subtitle: string | null; cover: string | null; level: string | null; teacher: string | null; steps: number; minutes: number };
 type Catalog = {
   open: boolean;
   prices: { one: Price; all: Price; membership: Price };
@@ -233,7 +283,7 @@ function readCourse(c: unknown): Course | null {
   const x = (c ?? {}) as Record<string, unknown>;
   const slug = text(x.slug), title = text(x.title);
   if (!slug || !title) return null;
-  return { slug, title, subtitle: text(x.subtitle), cover: /^https:\/\//.test(text(x.cover) ?? "") ? text(x.cover) : null, level: text(x.level), steps: count(x.steps), minutes: count(x.minutes) };
+  return { slug, title, subtitle: text(x.subtitle), cover: /^https:\/\//.test(text(x.cover) ?? "") ? text(x.cover) : null, level: text(x.level), teacher: text(x.teacher), steps: count(x.steps), minutes: count(x.minutes) };
 }
 
 /** while the site is being built there is no earlier page to fall back on */
@@ -392,7 +442,7 @@ export default async function CoursesPage() {
   const showLibraries = !!prices && libraries.length > 0;
 
   return (
-    <div style={{ background: "#00031C", color: "#fff", minHeight: "100dvh", overflowX: "hidden" }}>
+    <div style={{ background: "#00031C", color: "#fff", minHeight: "100dvh", overflowX: "clip" }}>
       <style>{`
         html { scroll-behavior: smooth; }
         .hk-cs-anchor { scroll-margin-top: 80px; }
@@ -424,18 +474,29 @@ export default async function CoursesPage() {
         .hk-cs-lessons strong { font-weight: 600; min-width: 0; flex: 1; }
         .hk-cs-lesson-play { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.45); display: inline-flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.85); padding-left: 2px; }
         .hk-cs-lesson-time { flex-shrink: 0; font-size: 0.85rem; color: rgba(255,255,255,0.5); font-variant-numeric: tabular-nums; }
-        .hk-cs-libs { margin-top: 2.25rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.1rem; }
-        .hk-cs-libs > div { height: 100%; }
-        .hk-cs-lib { height: 100%; display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); border-radius: 20px; padding: 1.6rem 1.5rem; }
-        .hk-cs-lib h3 { margin: 0; font-size: 1.2rem; font-weight: 800; letter-spacing: -0.01em; color: #fff; }
-        .hk-cs-lib-about { margin: 0.5rem 0 0; font-size: 0.93rem; line-height: 1.6; color: rgba(255,255,255,0.6); }
-        .hk-cs-lib-count { margin: 0.9rem 0 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: ${GREEN}; }
-        .hk-cs-lib-courses { list-style: none; margin: 0.7rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
-        .hk-cs-lib-courses li { display: flex; align-items: center; gap: 0.7rem; font-size: 0.9rem; line-height: 1.35; color: rgba(255,255,255,0.82); }
-        .hk-cs-lib-thumb { width: 64px; aspect-ratio: 16 / 9; border-radius: 6px; object-fit: cover; flex-shrink: 0; background: linear-gradient(135deg, rgba(12,176,1,0.35), rgba(0,3,28,0.9)); display: block; }
-        .hk-cs-lib-more { font-size: 0.85rem; color: rgba(255,255,255,0.5); }
-        .hk-cs-lib-btn { display: block; text-align: center; border: 1px solid rgba(255,255,255,0.25); color: #fff; padding: 0.75rem 1.5rem; border-radius: 99px; font-size: 0.95rem; font-weight: 700; text-decoration: none; }
-        .hk-cs-lib-btn:hover { border-color: rgba(255,255,255,0.5); }
+        .hk-cs-stack { margin-top: 2.5rem; display: grid; gap: 1.5rem; }
+        .hk-cs-panel { --h: 128; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2.25rem; padding: 1.75rem; border-radius: 26px; border: 1px solid hsl(var(--h) 45% 32% / 0.55); background: linear-gradient(160deg, hsl(var(--h) 46% 13%), hsl(var(--h) 50% 7%)); box-shadow: 0 -18px 50px rgba(0,3,28,0.55); }
+        .hk-cs-banner { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 18px; display: flex; flex-direction: column; justify-content: flex-end; padding: 1.4rem 1.5rem; background: radial-gradient(circle at 82% 28%, hsl(var(--h) 90% 72% / 0.85), transparent 46%), radial-gradient(circle at 60% 85%, hsl(calc(var(--h) + 40) 80% 55% / 0.5), transparent 55%), linear-gradient(135deg, hsl(var(--h) 72% 38%), hsl(calc(var(--h) + 24) 64% 16%)); }
+        .hk-cs-banner::after { content: ""; position: absolute; right: 9%; top: 14%; width: 34%; aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255,255,255,0.55); box-shadow: 0 0 40px hsl(var(--h) 90% 75% / 0.6), inset 0 0 30px rgba(255,255,255,0.25); }
+        .hk-cs-banner strong { position: relative; z-index: 1; font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 500; line-height: 1.12; letter-spacing: -0.01em; color: #fff; max-width: 62%; text-shadow: 0 2px 18px rgba(0,3,28,0.45); }
+        .hk-cs-banner span { position: relative; z-index: 1; margin-top: 0.45rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.42em; text-transform: uppercase; color: rgba(255,255,255,0.85); }
+        .hk-cs-panel-label { margin: 1.4rem 0 0; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: hsl(var(--h) 85% 76%); }
+        .hk-cs-panel h3 { margin: 0.35rem 0 0; font-size: clamp(1.45rem, 2.4vw, 1.9rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: #fff; }
+        .hk-cs-panel-about { margin: 0.7rem 0 0; font-size: 1rem; line-height: 1.6; color: rgba(255,255,255,0.74); }
+        .hk-cs-panel-points { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.55rem; }
+        .hk-cs-panel-points li { display: flex; gap: 0.6rem; font-size: 0.98rem; line-height: 1.45; color: rgba(255,255,255,0.9); }
+        .hk-cs-panel-points svg { flex-shrink: 0; margin-top: 0.2rem; color: hsl(var(--h) 85% 76%); }
+        .hk-cs-panel-note { margin: 0.9rem 0 0; font-size: 0.84rem; color: rgba(255,255,255,0.55); }
+        .hk-cs-panel-buy { margin-top: 1.4rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+        .hk-cs-panel-buy span { font-size: 0.92rem; color: rgba(255,255,255,0.6); }
+        .hk-cs-lib-btn { display: inline-block; text-align: center; background: #fff; color: #00031C; padding: 0.75rem 1.6rem; border-radius: 99px; font-size: 0.95rem; font-weight: 700; text-decoration: none; }
+        .hk-cs-lib-btn:hover { background: rgba(255,255,255,0.88); }
+        .hk-cs-lib-btn:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 2px; }
+        .hk-cs-shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 1rem; align-content: start; }
+        .hk-cs-shelf li { min-width: 0; text-align: center; }
+        .hk-cs-shelf-pic { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: linear-gradient(135deg, hsl(var(--h) 60% 30%), hsl(var(--h) 50% 10%)); }
+        .hk-cs-shelf strong { display: block; margin-top: 0.55rem; font-size: 0.93rem; font-weight: 700; line-height: 1.3; color: #fff; }
+        .hk-cs-shelf span { display: block; margin-top: 0.15rem; font-size: 0.8rem; color: rgba(255,255,255,0.6); }
         .hk-cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .hk-cs-pay { margin-top: 2.25rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
         .hk-cs-pay > div > div { height: 100%; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); border-radius: 18px; padding: 1.5rem 1.4rem; }
@@ -452,6 +513,8 @@ export default async function CoursesPage() {
           .hk-cs-hero { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
           .hk-cs-course { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
           .hk-cs-pay { grid-template-columns: minmax(0, 1fr); }
+          .hk-cs-panel { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 1.1rem; border-radius: 20px; }
+          .hk-cs-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         @media (max-width: 520px) {
           .hk-cs-points { grid-template-columns: minmax(0, 1fr); }
@@ -577,40 +640,56 @@ export default async function CoursesPage() {
                 <p style={body}>{LIBRARIES.intro}</p>
               </div>
             </Reveal>
-            <div className="hk-cs-libs">
-              {libraries.map((l, index) => {
-                const extra = l.courses.length - SHOWN;
+            <StickyStack className="hk-cs-stack">
+              {libraries.map((l) => {
+                const copy = LIBRARY_COPY[l.key];
                 return (
-                  <Reveal key={l.key} direction="up" delay={(index % 3) * 80}>
-                    <div className="hk-cs-lib">
-                      <h3>{l.label}</h3>
-                      {l.about ? <p className="hk-cs-lib-about">{l.about}</p> : null}
-                      <p className="hk-cs-lib-count">{fill(l.courses.length === 1 ? LIBRARIES.courseOne : LIBRARIES.courseMany, { n: l.courses.length })}</p>
-                      <ul className="hk-cs-lib-courses">
-                        {l.courses.slice(0, SHOWN).map((c) => (
-                          <li key={c.slug}>
-                            {c.cover ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img className="hk-cs-lib-thumb" src={c.cover} alt="" loading="lazy" decoding="async" width={64} height={36} />
-                            ) : (
-                              <span className="hk-cs-lib-thumb" aria-hidden="true" />
-                            )}
-                            <span>{c.title}</span>
-                          </li>
-                        ))}
-                        {extra > 0 ? <li className="hk-cs-lib-more">{fill(LIBRARIES.more, { n: extra })}</li> : null}
-                      </ul>
-                      <div style={{ marginTop: "auto", paddingTop: "1.2rem" }}>
+                  <article key={l.key} className="hk-cs-panel" data-stack-panel="" style={{ "--h": copy?.hue ?? 128 } as React.CSSProperties}>
+                    <div>
+                      <div className="hk-cs-banner" aria-hidden="true">
+                        <strong>{l.label}</strong>
+                        <span>{LIBRARIES.bannerWord}</span>
+                      </div>
+                      <p className="hk-cs-panel-label">{l.label} · {fill(l.courses.length === 1 ? LIBRARIES.courseOne : LIBRARIES.courseMany, { n: l.courses.length })}</p>
+                      <h3>{copy?.head ?? l.label}</h3>
+                      {l.about ? <p className="hk-cs-panel-about">{l.about}</p> : null}
+                      {copy?.points.length ? (
+                        <ul className="hk-cs-panel-points">
+                          {copy.points.map((point) => (
+                            <li key={point}>
+                              <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 L6.5 12 L13 4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                              {point}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      {copy?.note ? <p className="hk-cs-panel-note">{copy.note}</p> : null}
+                      <div className="hk-cs-panel-buy">
                         <PickLibrary library={l.key} className="hk-cs-lib-btn">
                           {LIBRARIES.choose}
                           <span className="hk-cs-sr">: {l.label}</span>
                         </PickLibrary>
+                        {prices ? <span>{fill(LIBRARIES.price, { price: money(prices.one.month) })}</span> : null}
                       </div>
                     </div>
-                  </Reveal>
+                    <ul className="hk-cs-shelf">
+                      {l.courses.map((c) => (
+                        <li key={c.slug}>
+                          {c.cover ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img className="hk-cs-shelf-pic" src={c.cover} alt="" loading="lazy" decoding="async" width={320} height={180} />
+                          ) : (
+                            <span className="hk-cs-shelf-pic" aria-hidden="true" />
+                          )}
+                          <strong>{c.title}</strong>
+                          {c.teacher ? <span>{fill(LIBRARIES.withTeacher, { teacher: c.teacher })}</span> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
                 );
               })}
-            </div>
+            </StickyStack>
           </div>
         </section>
       ) : null}
