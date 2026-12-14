@@ -44,6 +44,7 @@ import { CoursePicker, PickLibrary, type PickerCopy, type PickerPlan } from "@/c
 import { fill, money } from "@/components/landing/courses/format";
 import { CoursesTracker } from "@/components/landing/courses/courses-tracker";
 import { StickyStack } from "@/components/landing/courses/sticky-stack";
+import { CourseShelf } from "@/components/landing/courses/course-shelf";
 
 const APP = (process.env.NEXT_PUBLIC_APP_URL || "https://app.humankind.center").replace(/\/+$/, "");
 const GREEN = "#0CB001";
@@ -101,6 +102,9 @@ const LIBRARIES = {
   /** each card's button: ticks the library in the picker below and goes there (a screen reader hears the library's
    *  name after it) */
   choose: "Choose this library",
+  /** a library's courses are shown six at a time: what a screen reader hears for the two buttons under them
+   *  ({library} = its name) */
+  shelf: { earlier: "Earlier courses in {library}", more: "More courses in {library}" },
 };
 
 /** What each library's panel says, by the library's key in the app (a library not listed here shows its name, the
@@ -500,7 +504,15 @@ export default async function CoursesPage() {
         .hk-cs-lib-btn { display: inline-block; text-align: center; background: #fff; color: #00031C; padding: 0.75rem 1.6rem; border-radius: 99px; font-size: 0.95rem; font-weight: 700; text-decoration: none; }
         .hk-cs-lib-btn:hover { background: rgba(255,255,255,0.88); }
         .hk-cs-lib-btn:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 2px; }
-        .hk-cs-shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-content: start; }
+        .hk-cs-shelf-box { min-width: 0; }
+        .hk-cs-shelf-strip { position: relative; display: flex; align-items: flex-start; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+        .hk-cs-shelf-strip::-webkit-scrollbar { display: none; }
+        .hk-cs-shelf { flex: 0 0 100%; scroll-snap-align: start; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-content: start; }
+        .hk-cs-shelf-nav { margin-top: 1.25rem; display: flex; justify-content: center; gap: 0.75rem; }
+        .hk-cs-shelf-nav button { width: 42px; height: 42px; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: #fff; color: #00031C; transition: opacity 0.15s ease, transform 0.15s ease; }
+        .hk-cs-shelf-nav button:hover:not(:disabled) { transform: scale(1.06); }
+        .hk-cs-shelf-nav button:disabled { cursor: default; opacity: 0.35; }
+        .hk-cs-shelf-nav button:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 3px; }
         .hk-cs-shelf li { min-width: 0; text-align: center; }
         .hk-cs-shelf-pic { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: linear-gradient(135deg, hsl(var(--h) 60% 30%), hsl(var(--h) 50% 10%)); }
         .hk-cs-shelf-none { display: flex; align-items: center; justify-content: center; padding: 0.5rem; font-size: 0.85rem; font-weight: 600; line-height: 1.3; color: #fff; }
@@ -684,18 +696,7 @@ export default async function CoursesPage() {
                         {prices ? <span>{fill(LIBRARIES.price, { price: money(prices.one.month) })}</span> : null}
                       </div>
                     </div>
-                    <ul className="hk-cs-shelf">
-                      {l.courses.map((c) => (
-                        <li key={c.slug}>
-                          {c.cover ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img className="hk-cs-shelf-pic" src={c.cover} alt={c.title} loading="lazy" decoding="async" width={320} height={180} />
-                          ) : (
-                            <span className="hk-cs-shelf-pic hk-cs-shelf-none">{c.title}</span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
+                    <CourseShelf library={l.label} copy={LIBRARIES.shelf} courses={l.courses.map((c) => ({ slug: c.slug, title: c.title, cover: c.cover }))} />
                   </article>
                 );
               })}
