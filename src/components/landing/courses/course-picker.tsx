@@ -262,14 +262,16 @@ export function CoursePicker({
         .hk-pk-soon { margin: 0 auto 1.5rem; max-width: 640px; padding: 0.7rem 1.1rem; border-radius: 12px; border: 1px solid rgba(12,176,1,0.35); background: rgba(12,176,1,0.07); font-size: 0.95rem; color: rgba(255,255,255,0.88); text-align: center; }
         @media (max-width: 760px) {
           .hk-pk-plans { grid-template-columns: minmax(0, 1fr); }
-          .hk-pk-row { grid-template-columns: auto minmax(0, 1fr) auto; }
-          .hk-pk-row { gap: 0.85rem; padding: 0.7rem 0.9rem 0.7rem 0.7rem; }
-          .hk-pk-thumb { width: 84px; }
-          .hk-pk-row strong { font-size: 1.08rem; }
-          .hk-pk-row-price { grid-column: 2; grid-row: 2; text-align: left; font-size: 1.15rem; }
+          /* a card at phone width: the picture, then the words, then the price with the tick box beside it
+             (John 12/14, of mindvalley.com's list on a phone: "this is the view for the phone") */
+          .hk-pk-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.8rem 1rem; padding: 1rem; }
+          .hk-pk-thumb { grid-column: 1 / -1; width: 150px; }
+          .hk-pk-row-text { grid-column: 1 / -1; }
+          .hk-pk-row strong { font-size: 1.15rem; }
+          .hk-pk-row-about { font-size: 0.95rem; }
+          .hk-pk-row-price { grid-column: 1; text-align: left; font-size: 1.35rem; }
           .hk-pk-row-price small { display: inline; margin-left: 0.3rem; }
-          .hk-pk-row .hk-pk-box { grid-column: 3; grid-row: 1 / span 2; }
-          .hk-pk-row-about { display: none; }
+          .hk-pk-row .hk-pk-box { grid-column: 2; align-self: center; }
           .hk-pk-allbody { grid-template-columns: minmax(0, 1fr) auto; padding: 1rem 1.05rem 1.15rem; }
           .hk-pk-allbody > span:first-child { grid-column: 1 / -1; }
           .hk-pk-allprice { text-align: left; }
@@ -336,7 +338,7 @@ export function CoursePicker({
               {/* the library's own picture, as on its panel above: its colour and its ring (John 12/14: "the library
                   thumbnails you designed should also be the ones on the list below"; it was its first course's cover) */}
               <span className="hk-pk-thumb" aria-hidden="true" style={{ "--h": l.hue ?? 128 } as React.CSSProperties} />
-              <span style={{ minWidth: 0 }}>
+              <span className="hk-pk-row-text" style={{ minWidth: 0 }}>
                 <strong>{l.label}</strong>
                 {l.about ? <span className="hk-pk-row-about">{l.about}</span> : null}
                 <span className="hk-pk-row-count">{courses(l.courses)}</span>
