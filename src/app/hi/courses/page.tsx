@@ -724,7 +724,6 @@ export default async function CoursesPage() {
                 key: l.key,
                 label: l.label,
                 about: l.about,
-                cover: l.courses.find((c) => c.cover)?.cover ?? null,
                 courses: l.courses.length,
                 hue: LIBRARY_COPY[l.key]?.hue,
               }))}

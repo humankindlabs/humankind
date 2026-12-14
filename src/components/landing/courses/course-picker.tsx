@@ -35,8 +35,8 @@ import { useHumankindUser } from "@/hooks/use-humankind-user";
 import { fill, money } from "./format";
 
 export type PickerPlan = { key: "online" | "full"; title: string; tagline: string; features: string[]; month: number | null; year: number | null };
-/** `hue`: the library's colour on the page (its panel), for its ring on the All libraries banner */
-export type PickerLibrary = { key: string; label: string; about: string; cover: string | null; courses: number; hue?: number };
+/** `hue`: the library's colour on the page (its panel), for its picture on its row and its ring on the All libraries banner */
+export type PickerLibrary = { key: string; label: string; about: string; courses: number; hue?: number };
 export type PickerCopy = {
   monthly: string;
   yearly: string;
@@ -216,7 +216,8 @@ export function CoursePicker({
         .hk-pk-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0.95rem; align-items: center; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); border-radius: 14px; padding: 0.7rem 0.95rem 0.7rem 0.7rem; }
         .hk-pk-row[data-on="true"] { border-color: ${GREEN}; background: rgba(12,176,1,0.08); }
         .hk-pk-inc { font-size: 0.98rem; color: #7CE676; }
-        .hk-pk-thumb { width: 96px; aspect-ratio: 16 / 9; border-radius: 9px; object-fit: cover; display: block; background: linear-gradient(135deg, rgba(12,176,1,0.4), rgba(0,3,28,0.9)); }
+        .hk-pk-thumb { position: relative; overflow: hidden; width: 96px; aspect-ratio: 16 / 9; border-radius: 9px; display: block; background: radial-gradient(circle at 82% 28%, hsl(var(--h) 90% 72% / 0.85), transparent 46%), radial-gradient(circle at 60% 85%, hsl(calc(var(--h) + 40) 80% 55% / 0.5), transparent 55%), linear-gradient(135deg, hsl(var(--h) 72% 38%), hsl(calc(var(--h) + 24) 64% 16%)); }
+        .hk-pk-thumb::after { content: ""; position: absolute; right: 9%; top: 14%; width: 34%; aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(255,255,255,0.6); box-shadow: 0 0 10px hsl(var(--h) 90% 75% / 0.6), inset 0 0 8px rgba(255,255,255,0.25); }
         .hk-pk-row strong { display: block; font-size: 1.02rem; font-weight: 700; color: #fff; }
         .hk-pk-row-about { display: block; margin-top: 0.15rem; font-size: 0.86rem; line-height: 1.45; color: rgba(255,255,255,0.6); }
         .hk-pk-row-count { display: block; margin-top: 0.2rem; font-size: 0.78rem; font-weight: 700; color: #7CE676; }
@@ -328,10 +329,9 @@ export function CoursePicker({
           return (
             <label key={l.key} className="hk-pk-row" data-on={on}>
               <input type="checkbox" checked={on} onChange={() => toggle(l.key)} />
-              {l.cover ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="hk-pk-thumb" src={l.cover} alt="" loading="lazy" decoding="async" width={96} height={54} />
-              ) : <span className="hk-pk-thumb" aria-hidden="true" />}
+              {/* the library's own picture, as on its panel above: its colour and its ring (John 12/14: "the library
+                  thumbnails you designed should also be the ones on the list below"; it was its first course's cover) */}
+              <span className="hk-pk-thumb" aria-hidden="true" style={{ "--h": l.hue ?? 128 } as React.CSSProperties} />
               <span style={{ minWidth: 0 }}>
                 <strong>{l.label}</strong>
                 {l.about ? <span className="hk-pk-row-about">{l.about}</span> : null}
