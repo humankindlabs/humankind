@@ -212,17 +212,18 @@ export function CoursePicker({
         .hk-pk-plan li { display: flex; gap: 0.4rem; font-size: 0.84rem; line-height: 1.4; color: rgba(255,255,255,0.75); }
         .hk-pk-dot { position: absolute; top: 1.05rem; right: 1rem; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.4); display: inline-flex; align-items: center; justify-content: center; }
         [data-on="true"] > .hk-pk-dot { border-color: ${GREEN}; background: ${GREEN}; }
-        .hk-pk-rows { margin-top: 0.9rem; display: grid; gap: 0.6rem; }
-        .hk-pk-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0.95rem; align-items: center; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); border-radius: 14px; padding: 0.7rem 0.95rem 0.7rem 0.7rem; }
+        .hk-pk-rows { margin-top: 0.9rem; display: grid; gap: 0.75rem; }
+        .hk-pk-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 1.25rem; align-items: center; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); border-radius: 16px; padding: 0.75rem 1.5rem 0.75rem 0.75rem; }
         .hk-pk-row[data-on="true"] { border-color: ${GREEN}; background: rgba(12,176,1,0.08); }
-        .hk-pk-inc { font-size: 0.98rem; color: #7CE676; }
-        .hk-pk-thumb { position: relative; overflow: hidden; width: 96px; aspect-ratio: 16 / 9; border-radius: 9px; display: block; background: radial-gradient(circle at 82% 28%, hsl(var(--h) 90% 72% / 0.85), transparent 46%), radial-gradient(circle at 60% 85%, hsl(calc(var(--h) + 40) 80% 55% / 0.5), transparent 55%), linear-gradient(135deg, hsl(var(--h) 72% 38%), hsl(calc(var(--h) + 24) 64% 16%)); }
+        .hk-pk-inc { font-size: 1.15rem; color: #7CE676; }
+        .hk-pk-thumb { position: relative; overflow: hidden; width: 150px; aspect-ratio: 16 / 9; border-radius: 11px; display: block; background: radial-gradient(circle at 82% 28%, hsl(var(--h) 90% 72% / 0.85), transparent 46%), radial-gradient(circle at 60% 85%, hsl(calc(var(--h) + 40) 80% 55% / 0.5), transparent 55%), linear-gradient(135deg, hsl(var(--h) 72% 38%), hsl(calc(var(--h) + 24) 64% 16%)); }
         .hk-pk-thumb::after { content: ""; position: absolute; right: 9%; top: 14%; width: 34%; aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(255,255,255,0.6); box-shadow: 0 0 10px hsl(var(--h) 90% 75% / 0.6), inset 0 0 8px rgba(255,255,255,0.25); }
-        .hk-pk-row strong { display: block; font-size: 1.02rem; font-weight: 700; color: #fff; }
-        .hk-pk-row-about { display: block; margin-top: 0.15rem; font-size: 0.86rem; line-height: 1.45; color: rgba(255,255,255,0.6); }
-        .hk-pk-row-count { display: block; margin-top: 0.2rem; font-size: 0.78rem; font-weight: 700; color: #7CE676; }
-        .hk-pk-row-price { text-align: right; font-size: 1.15rem; font-weight: 800; color: #fff; white-space: nowrap; }
-        .hk-pk-row-price small { display: block; font-size: 0.76rem; font-weight: 600; color: rgba(255,255,255,0.5); }
+        .hk-pk-row strong { display: block; font-size: 1.25rem; font-weight: 700; line-height: 1.25; color: #fff; }
+        .hk-pk-row-about { display: block; margin-top: 0.2rem; font-size: 1rem; line-height: 1.45; color: rgba(255,255,255,0.65); }
+        .hk-pk-row-count { display: block; margin-top: 0.3rem; font-size: 0.88rem; font-weight: 700; color: #7CE676; }
+        .hk-pk-row-price { text-align: right; font-size: 1.6rem; font-weight: 800; line-height: 1.15; color: #fff; white-space: nowrap; }
+        .hk-pk-row-price small { display: block; font-size: 0.86rem; font-weight: 600; color: rgba(255,255,255,0.55); }
+        .hk-pk-row .hk-pk-box { width: 26px; height: 26px; border-radius: 7px; }
         .hk-pk-box { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.4); display: inline-flex; align-items: center; justify-content: center; }
         [data-on="true"] > .hk-pk-box { border-color: ${GREEN}; background: ${GREEN}; }
         .hk-pk-hint { margin: 0.8rem 0 0; min-height: 1.4em; font-size: 0.92rem; font-weight: 600; color: #7CE676; text-align: center; }
@@ -262,8 +263,10 @@ export function CoursePicker({
         @media (max-width: 760px) {
           .hk-pk-plans { grid-template-columns: minmax(0, 1fr); }
           .hk-pk-row { grid-template-columns: auto minmax(0, 1fr) auto; }
-          .hk-pk-thumb { width: 64px; }
-          .hk-pk-row-price { grid-column: 2; grid-row: 2; text-align: left; font-size: 1rem; }
+          .hk-pk-row { gap: 0.85rem; padding: 0.7rem 0.9rem 0.7rem 0.7rem; }
+          .hk-pk-thumb { width: 84px; }
+          .hk-pk-row strong { font-size: 1.08rem; }
+          .hk-pk-row-price { grid-column: 2; grid-row: 2; text-align: left; font-size: 1.15rem; }
           .hk-pk-row-price small { display: inline; margin-left: 0.3rem; }
           .hk-pk-row .hk-pk-box { grid-column: 3; grid-row: 1 / span 2; }
           .hk-pk-row-about { display: none; }
@@ -277,9 +280,10 @@ export function CoursePicker({
       {!open ? <p className="hk-pk-soon" role="status">{copy.soon}</p> : null}
 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "0.75rem 1rem" }}>
-        <div className="hk-pk-switch" role="group" aria-label={`${copy.monthly} / ${copy.yearly}`}>
-          <button type="button" aria-pressed={every === "month"} onClick={() => period("month")}>{copy.monthly}</button>
+        {/* Yearly first: it is the one the picker opens on (John 12/14: "move the yearly to the left side of the monthly") */}
+        <div className="hk-pk-switch" role="group" aria-label={`${copy.yearly} / ${copy.monthly}`}>
           <button type="button" aria-pressed={every === "year"} onClick={() => period("year")}>{copy.yearly}</button>
+          <button type="button" aria-pressed={every === "month"} onClick={() => period("month")}>{copy.monthly}</button>
         </div>
         {yearMonths > 0 ? <span style={{ fontSize: "0.88rem", color: "rgba(255,255,255,0.55)" }}>{fill(copy.yearlyNote, { months: yearMonths })}</span> : null}
       </div>
