@@ -530,7 +530,7 @@ export default async function CoursesPage() {
         /* a course's picture, grown in its place over its neighbours when the pointer rests on it (course-shelf.tsx).
            It is added small, on the small one (--from, and the point it grows from), and marked open. The timing is
            peacocktv.com's: 0.35 s ease to grow; on the way back a 0.4 s hold, then 0.35 s. */
-        .hk-cs-zoom { position: absolute; aspect-ratio: 16 / 9; will-change: transform; transform: scale(var(--from, 0.5)); transition: transform 0.35s ease 0.4s; }
+        .hk-cs-zoom { position: absolute; aspect-ratio: 16 / 9; will-change: transform; transform: scale(var(--from, 0.5), var(--from-y, var(--from, 0.5))); transition: transform 0.35s ease 0.4s; }
         .hk-cs-zoom[data-open="true"] { transform: none; transition-delay: 0s; }
         /* its shadow is a layer of its own that fades, so nothing is painted again as it grows */
         .hk-cs-zoom::before { content: ""; position: absolute; inset: 0; border-radius: 14px; box-shadow: 0 22px 60px rgba(0,3,28,0.75); opacity: 0; transition: opacity 0.35s ease 0.4s; }

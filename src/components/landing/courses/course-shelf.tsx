@@ -48,6 +48,17 @@ const REST = 300;
 const GONE = 770;
 /** a preview never plays longer than this, whatever its file holds (seconds): a course's intro is about a minute */
 const PREVIEW_SECONDS = 90;
+/** The widths a preview has smaller copies at, beside its 1280 file: `<name>-480.mp4`, `<name>-640.mp4` (the app's
+ *  rules.ts PREVIEW_SIZES). The one nearest the size the picture is shown at is played: a browser shrinking 1280 to
+ *  the 405 a grown picture is wide left the thin letters jagged (John 12/14: "y does the text look pixelated - let
+ *  get that fixed - this is a selling page so it needs to look clean"). */
+const PREVIEW_SIZES = [480, 640];
+/** the copy of a preview for a picture this wide on this screen (the 1280 file when no smaller one is enough) */
+function copyFor(src: string, width: number): string {
+  const need = width * (window.devicePixelRatio || 1);
+  const size = PREVIEW_SIZES.find((s) => need <= s * 1.05);
+  return size ? src.replace(/\.mp4$/, `-${size}.mp4`) : src;
+}
 
 /** how far apart two pages of the strip start */
 function stepOf(el: HTMLElement): number {
@@ -55,7 +66,7 @@ function stepOf(el: HTMLElement): number {
 }
 
 /** where the grown picture sits in the shelf's box, and the point it grows from (so it starts on the small one) */
-type Spot = { left: number; top: number; width: number; scale: number; fromX: number; fromY: number };
+type Spot = { left: number; top: number; width: number; height: number; scale: number; scaleY: number; fromX: number; fromY: number };
 /** a grown picture: `open` = at its full size (or on its way there); not open = small, or on its way back.
  *  `over` = how lately it was last asked for: the latest is drawn over the others. */
 type Grown = { at: number; spot: Spot; open: boolean; over: number };
@@ -74,28 +85,31 @@ let wantSound = true;
  *  pressed, tapped or typed something on the page (rolling over is not enough), so where it refuses, the preview
  *  plays without sound, with its sound button showing so, and the next one tries again. `open`: the picture is at
  *  its full size; while it is on its way back the sound fades with it (and comes back if the pointer does). */
-function Preview({ src, copy, open }: { src: string; copy: ShelfCopy; open: boolean }) {
+function Preview({ src, width, copy, open }: { src: string; width: number; copy: ShelfCopy; open: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [showing, setShowing] = useState(false);
   const [sound, setSound] = useState(wantSound);
   const [over, setOver] = useState(false);
 
+  /** play, with its sound on if that is wanted and allowed, without it if not */
+  const play = (v: HTMLVideoElement) => {
+    v.play().catch(() => {
+      if (v.muted || !v.getAttribute("src")) return;
+      v.muted = true;
+      setSound(false);
+      v.play().catch(() => {});
+    });
+  };
+
   useEffect(() => {
     const v = video.current;
     if (!v) return;
     v.muted = !wantSound;
-    v.src = src;
-    const start = window.setTimeout(() => {
-      v.play().catch(() => {
-        // refused with its sound on: without it, then
-        if (v.muted || !v.getAttribute("src")) return;
-        v.muted = true;
-        setSound(false);
-        v.play().catch(() => {});
-      });
-    }, 350);
+    v.src = copyFor(src, width);
+    const start = window.setTimeout(() => play(v), 350);
     return () => { window.clearTimeout(start); v.pause(); v.removeAttribute("src"); v.load(); };
-  }, [src]);
+    // `play` only reads the video it is handed
+  }, [src, width]);
 
   useEffect(() => {
     const v = video.current;
@@ -125,7 +139,11 @@ function Preview({ src, copy, open }: { src: string; copy: ShelfCopy; open: bool
         onPlaying={() => setShowing(true)}
         onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= PREVIEW_SECONDS) end(e.currentTarget); }}
         onEnded={(e) => end(e.currentTarget)}
-        onError={(e) => end(e.currentTarget)} />
+        onError={(e) => {
+          // a smaller copy that is not there: the 1280 file, which every preview has
+          const v = e.currentTarget, now = v.getAttribute("src");
+          if (now && now !== src) { v.src = src; play(v); } else end(v);
+        }} />
       {showing && (
         <button type="button" className="hk-cs-zoom-sound" aria-label={sound ? copy.soundOff : copy.soundOn}
           onClick={() => {
@@ -159,7 +177,7 @@ function GrownPicture({ course, grown, copy, drawn }: { course: ShelfCourse; gro
   const { spot } = grown;
   return (
     <div ref={el} className="hk-cs-zoom" data-for={grown.at} data-open={grown.open}
-      style={{ left: spot.left, top: spot.top, width: spot.width, zIndex: grown.over, transformOrigin: `${spot.fromX}px ${spot.fromY}px`, "--from": spot.scale } as React.CSSProperties}>
+      style={{ left: spot.left, top: spot.top, width: spot.width, height: spot.height, zIndex: grown.over, transformOrigin: `${spot.fromX}px ${spot.fromY}px`, "--from": spot.scale, "--from-y": spot.scaleY } as React.CSSProperties}>
       <div className="hk-cs-zoom-in">
         {course.cover ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -167,7 +185,7 @@ function GrownPicture({ course, grown, copy, drawn }: { course: ShelfCourse; gro
         ) : (
           <span className="hk-cs-shelf-none">{course.title}</span>
         )}
-        {course.preview ? <Preview src={course.preview} copy={copy} open={grown.open} /> : null}
+        {course.preview ? <Preview src={course.preview} width={spot.width} copy={copy} open={grown.open} /> : null}
       </div>
     </div>
   );
@@ -227,22 +245,24 @@ export function CourseShelf({ courses, library, copy }: { courses: ShelfCourse[]
   };
   const name = (words: string) => words.replace("{library}", library);
 
-  /** where course i's grown picture goes: twice its width, centred on the small one and kept inside the shelf's
-   *  box; null when the small one is not in view */
+  /** where course i's grown picture goes: two pictures wide and two tall with the space between them, so at an edge
+   *  of the shelf it covers four pictures exactly (at the picture's own shape it left a sliver of the row under it
+   *  showing); centred on the small one and kept inside the shelf's box; null when the small one is not in view */
   const spotOf = (i: number): Spot | null => {
     const frame = box.current, el = strip.current;
     const thumb = frame?.querySelector<HTMLElement>(`[data-at="${i}"]`);
     if (!frame || !el || !thumb) return null;
     const b = frame.getBoundingClientRect(), t = thumb.getBoundingClientRect(), edge = el.getBoundingClientRect();
     if (t.width <= 0 || b.width <= 0 || t.left < edge.left - 1 || t.right > edge.right + 1) return null;
-    const gap = parseFloat(getComputedStyle(thumb.closest(".hk-cs-shelf") ?? thumb).columnGap) || 0;
+    const shelf = getComputedStyle(thumb.closest(".hk-cs-shelf") ?? thumb);
+    const gap = parseFloat(shelf.columnGap) || 0, rowGap = parseFloat(shelf.rowGap) || 0;
     const width = Math.min(b.width, t.width * 2 + gap);
-    const height = width * (t.height / t.width);
+    const height = width < t.width * 2 + gap ? width * (t.height / t.width) : t.height * 2 + rowGap;
     const left = between(t.left - b.left + t.width / 2 - width / 2, 0, b.width - width);
     const middle = t.top - b.top + t.height / 2 - height / 2;
     const top = height <= b.height ? between(middle, 0, b.height - height) : middle;
-    const scale = Math.min(0.98, t.width / width);
-    return { left, top, width, scale, fromX: (t.left - b.left - left) / (1 - scale), fromY: (t.top - b.top - top) / (1 - scale) };
+    const scale = Math.min(0.98, t.width / width), scaleY = Math.min(0.98, t.height / height);
+    return { left, top, width, height, scale, scaleY, fromX: (t.left - b.left - left) / (1 - scale), fromY: (t.top - b.top - top) / (1 - scaleY) };
   };
 
   const stopRest = () => {
