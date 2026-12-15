@@ -53,10 +53,19 @@ const GREEN = "#0CB001";
 
 /* ──────────────────────────────── COPY (edit freely) ──────────────────────────────── */
 
+/* `share`: what a link to this page shows in a chat or a post (John 12/15, with a picture of the link in a chat, where
+   the card had taken the first course's cover for want of a picture of the page's own: "we need to update the page
+   thumbnail for the course hi page", "and the meta info"). The picture is drawn by C:/tmp/ret/courses/og_courses.py. */
 const META = {
   title: "Courses",
   description:
-    "Short video courses led by humankind's guides, with guided practices, quizzes and certificates. Start with a free course, no account needed.",
+    "Meditation, consciousness, the wisdom traditions, self development and more: short video courses led by humankind's guides, with guided practices, quizzes and certificates. Start with a free course, no account needed.",
+  share: {
+    title: "Learn at humankind: grow at your own pace, one short lesson at a time",
+    description:
+      "Short video courses in meditation, consciousness, the wisdom traditions and self development, led by humankind's guides. Start with a free course, no account needed.",
+    image: { url: "/images/og-courses.jpg", width: 1200, height: 630, alt: "Learn at humankind: grow at your own pace, one short lesson at a time" },
+  },
 };
 
 const HERO = {
@@ -269,6 +278,15 @@ export const metadata: Metadata = {
   description: META.description,
   alternates: { canonical: "https://humankind.center/hi/courses" },
   robots: { index: false, follow: false },
+  openGraph: {
+    type: "website",
+    title: META.share.title,
+    description: META.share.description,
+    url: "https://humankind.center/hi/courses",
+    siteName: "humankind",
+    images: [META.share.image],
+  },
+  twitter: { card: "summary_large_image", title: META.share.title, description: META.share.description, images: [META.share.image.url] },
 };
 
 type Price = { month: number; year: number };
