@@ -102,7 +102,7 @@ const LIBRARIES = {
   /** each card's button: ticks the library in the picker below and goes there (a screen reader hears the library's
    *  name after it) */
   choose: "Choose this library",
-  /** a library's courses are shown six at a time: what a screen reader hears for the two buttons under them
+  /** a library's courses are shown a page at a time (six on a phone, twelve on a wide screen): what a screen reader hears for the two buttons under them
    *  ({library} = its name) */
   shelf: { earlier: "Earlier courses in {library}", more: "More courses in {library}" },
 };
@@ -507,7 +507,11 @@ export default async function CoursesPage() {
         .hk-cs-shelf-box { min-width: 0; }
         .hk-cs-shelf-strip { position: relative; display: flex; align-items: flex-start; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
         .hk-cs-shelf-strip::-webkit-scrollbar { display: none; }
-        .hk-cs-shelf { flex: 0 0 100%; scroll-snap-align: start; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-content: start; }
+        /* a page of the strip is twelve courses on a wide screen (two sixes, one above the other) and six on a phone
+           (below: the twelve gives way to its sixes) */
+        .hk-cs-shelf-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: grid; gap: 1rem; align-content: start; }
+        .hk-cs-shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-content: start; }
+        @media (min-width: 901px) { .hk-cs-shelf-nav[data-wide="false"] { display: none; } }
         .hk-cs-shelf-nav { margin-top: 1.25rem; display: flex; justify-content: center; gap: 0.75rem; }
         .hk-cs-shelf-nav button { width: 42px; height: 42px; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: #fff; color: #00031C; transition: opacity 0.15s ease, transform 0.15s ease; }
         .hk-cs-shelf-nav button:hover:not(:disabled) { transform: scale(1.06); }
@@ -536,7 +540,8 @@ export default async function CoursesPage() {
           .hk-cs-course { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
           .hk-cs-pay { grid-template-columns: minmax(0, 1fr); }
           .hk-cs-panel { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 1.1rem; border-radius: 20px; }
-          .hk-cs-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .hk-cs-shelf-page { display: contents; }
+          .hk-cs-shelf { flex: 0 0 100%; scroll-snap-align: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         @media (max-width: 520px) {
           .hk-cs-points { grid-template-columns: minmax(0, 1fr); }
