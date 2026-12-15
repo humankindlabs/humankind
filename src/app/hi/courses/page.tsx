@@ -22,7 +22,9 @@
 //   3. the libraries, one large panel each, taken one after another as the page is scrolled: what the library is
 //      for, and every course in it as its picture alone, which carries its title and its guide (John 12/12: "remove the bottom text and just show the thumbnail"; and, of mindvalley.com: "see how
 //      mindvalley goes through each cat. while you are scrolling down - we should do that - please update our each
-//      course view"; components/landing/courses/sticky-stack.tsx)
+//      course view"; components/landing/courses/sticky-stack.tsx). A picture grows in its place when it is rolled
+//      over or pressed, with the course before and after one press away, and a course the app gives a preview for
+//      plays the first minute of its intro there (John 12/14; components/landing/courses/course-shelf.tsx)
 //   4. the picker: the membership, the libraries (one or more, or all), the total, and on to the app's confirm step
 //      (components/landing/courses/course-picker.tsx)
 //   5. how paying works, and the questions
@@ -104,7 +106,11 @@ const LIBRARIES = {
   choose: "Choose this library",
   /** a library's courses are shown a page at a time (six on a phone, twelve on a wide screen): what a screen reader hears for the two buttons under them
    *  ({library} = its name) */
-  shelf: { earlier: "Earlier courses in {library}", more: "More courses in {library}" },
+  shelf: {
+    earlier: "Earlier courses in {library}", more: "More courses in {library}",
+    /** on a course's picture once it has grown: the course before it, the one after, and the preview's sound */
+    before: "The course before", after: "The course after", soundOn: "Turn the sound on", soundOff: "Turn the sound off",
+  },
 };
 
 /** What each library's panel says, by the library's key in the app (a library not listed here shows its name, the
@@ -269,7 +275,8 @@ type Price = { month: number; year: number };
 /** a lesson's length as the app's course page writes it: 64 -> "1:04" */
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 
-type Course = { slug: string; title: string; subtitle: string | null; cover: string | null; level: string | null; teacher: string | null; steps: number; minutes: number };
+/** `preview`: where the start of the course's first video is asked for, in the app (the few courses that have one) */
+type Course = { slug: string; title: string; subtitle: string | null; cover: string | null; level: string | null; teacher: string | null; steps: number; minutes: number; preview: string | null };
 type Catalog = {
   open: boolean;
   prices: { one: Price; all: Price; membership: Price };
@@ -295,7 +302,7 @@ function readCourse(c: unknown): Course | null {
   const x = (c ?? {}) as Record<string, unknown>;
   const slug = text(x.slug), title = text(x.title);
   if (!slug || !title) return null;
-  return { slug, title, subtitle: text(x.subtitle), cover: /^https:\/\//.test(text(x.cover) ?? "") ? text(x.cover) : null, level: text(x.level), teacher: text(x.teacher), steps: count(x.steps), minutes: count(x.minutes) };
+  return { slug, title, subtitle: text(x.subtitle), cover: /^https:\/\//.test(text(x.cover) ?? "") ? text(x.cover) : null, level: text(x.level), teacher: text(x.teacher), steps: count(x.steps), minutes: count(x.minutes), preview: learnPath(x.preview) };
 }
 
 /** while the site is being built there is no earlier page to fall back on */
@@ -504,7 +511,7 @@ export default async function CoursesPage() {
         .hk-cs-lib-btn { display: inline-block; text-align: center; background: #fff; color: #00031C; padding: 0.75rem 1.6rem; border-radius: 99px; font-size: 0.95rem; font-weight: 700; text-decoration: none; }
         .hk-cs-lib-btn:hover { background: rgba(255,255,255,0.88); }
         .hk-cs-lib-btn:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 2px; }
-        .hk-cs-shelf-box { min-width: 0; }
+        .hk-cs-shelf-box { position: relative; min-width: 0; }
         .hk-cs-shelf-strip { position: relative; display: flex; align-items: flex-start; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
         .hk-cs-shelf-strip::-webkit-scrollbar { display: none; }
         /* a page of the strip is twelve courses on a wide screen (two sixes, one above the other) and six on a phone
@@ -518,6 +525,28 @@ export default async function CoursesPage() {
         .hk-cs-shelf-nav button:disabled { cursor: default; opacity: 0.35; }
         .hk-cs-shelf-nav button:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 3px; }
         .hk-cs-shelf li { min-width: 0; text-align: center; }
+        .hk-cs-shelf-btn { display: block; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; cursor: zoom-in; }
+        .hk-cs-shelf-btn:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 2px; }
+        /* a course's picture, grown in its place over its neighbours (course-shelf.tsx): it starts on the small one */
+        .hk-cs-zoom { position: absolute; z-index: 5; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; background: #00031C; box-shadow: 0 22px 60px rgba(0,3,28,0.75), 0 0 0 1px rgba(255,255,255,0.16); cursor: pointer; animation: hk-cs-zoom-in 0.22s ease-out both; transition: left 0.2s ease, top 0.2s ease; }
+        .hk-cs-zoom[data-pinned="true"] { cursor: zoom-out; }
+        .hk-cs-zoom:focus { outline: none; }
+        .hk-cs-zoom:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 2px; }
+        @keyframes hk-cs-zoom-in { from { transform: scale(var(--from, 0.5)); } to { transform: none; } }
+        .hk-cs-zoom > img, .hk-cs-zoom > video, .hk-cs-zoom > .hk-cs-shelf-none { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .hk-cs-zoom > .hk-cs-shelf-none { font-size: 1.15rem; background: linear-gradient(135deg, hsl(var(--h) 60% 30%), hsl(var(--h) 50% 10%)); }
+        .hk-cs-zoom > video { opacity: 0; transition: opacity 0.35s ease; }
+        .hk-cs-zoom > video[data-on="true"] { opacity: 1; }
+        .hk-cs-zoom button { position: absolute; width: 36px; height: 36px; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+        .hk-cs-zoom button:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 2px; }
+        .hk-cs-zoom-go { top: 50%; transform: translateY(-50%); background: #fff; color: #00031C; box-shadow: 0 4px 16px rgba(0,3,28,0.5); }
+        .hk-cs-zoom-go:hover { background: rgba(255,255,255,0.88); }
+        .hk-cs-zoom-go:disabled { display: none; }
+        .hk-cs-zoom-before { left: 0.6rem; }
+        .hk-cs-zoom-after { right: 0.6rem; }
+        .hk-cs-zoom-sound { top: 0.6rem; right: 0.6rem; background: rgba(0,3,28,0.6); color: #fff; }
+        .hk-cs-zoom-sound:hover { background: rgba(0,3,28,0.8); }
+        @media (prefers-reduced-motion: reduce) { .hk-cs-zoom { animation: none; transition: none; } .hk-cs-zoom > video { transition: none; } }
         .hk-cs-shelf-pic { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: linear-gradient(135deg, hsl(var(--h) 60% 30%), hsl(var(--h) 50% 10%)); }
         .hk-cs-shelf-none { display: flex; align-items: center; justify-content: center; padding: 0.5rem; font-size: 0.85rem; font-weight: 600; line-height: 1.3; color: #fff; }
         .hk-cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -701,7 +730,7 @@ export default async function CoursesPage() {
                         {prices ? <span>{fill(LIBRARIES.price, { price: money(prices.one.month) })}</span> : null}
                       </div>
                     </div>
-                    <CourseShelf library={l.label} copy={LIBRARIES.shelf} courses={l.courses.map((c) => ({ slug: c.slug, title: c.title, cover: c.cover }))} />
+                    <CourseShelf library={l.label} copy={LIBRARIES.shelf} courses={l.courses.map((c) => ({ slug: c.slug, title: c.title, cover: c.cover, preview: c.preview ? `${APP}${c.preview}` : null }))} />
                   </article>
                 );
               })}
