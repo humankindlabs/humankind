@@ -35,7 +35,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** `preview`: the file of the first minute of the course's first video, for the few courses that have one */
+/** `preview`: the address of a small copy of the course's intro, for the courses that have one */
 export type ShelfCourse = { slug: string; title: string; cover: string | null; preview: string | null };
 /** what a screen reader hears for the buttons. {library} = the library's name. */
 export type ShelfCopy = { earlier: string; more: string; soundOn: string; soundOff: string };

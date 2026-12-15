@@ -23,8 +23,8 @@
 //      for, and every course in it as its picture alone, which carries its title and its guide (John 12/12: "remove the bottom text and just show the thumbnail"; and, of mindvalley.com: "see how
 //      mindvalley goes through each cat. while you are scrolling down - we should do that - please update our each
 //      course view"; components/landing/courses/sticky-stack.tsx). A picture grows in its place when it is rolled
-//      over, moving as peacocktv.com's does, and a course the app gives a preview for plays the first minute of
-//      its intro there (John 12/14; components/landing/courses/course-shelf.tsx)
+//      over, moving as peacocktv.com's does, and a course the app gives a preview for plays its intro there
+//      (John 12/14; components/landing/courses/course-shelf.tsx)
 //   4. the picker: the membership, the libraries (one or more, or all), the total, and on to the app's confirm step
 //      (components/landing/courses/course-picker.tsx)
 //   5. how paying works, and the questions
@@ -275,7 +275,7 @@ type Price = { month: number; year: number };
 /** a lesson's length as the app's course page writes it: 64 -> "1:04" */
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 
-/** `preview`: the file of the first minute of the course's first video, in the app (the few courses that have one) */
+/** `preview`: the address of a small copy of the course's intro, for the courses that have one */
 type Course = { slug: string; title: string; subtitle: string | null; cover: string | null; level: string | null; teacher: string | null; steps: number; minutes: number; preview: string | null };
 type Catalog = {
   open: boolean;
@@ -289,8 +289,10 @@ type Catalog = {
     stages: Array<{ title: string; summary: string | null; lessons: Array<{ title: string; seconds: number; path: string }> }>;
   }) | null;
 };
-/** a course's preview file in the app, and nothing else (it is joined to the app's own address) */
-const previewPath = (v: unknown): string | null => (typeof v === "string" && /^\/learn\/previews\/[a-z0-9-]+\.mp4$/.test(v) ? v : null);
+/** A course's preview file, as a whole address, and nothing else: a file in the app's public storage folder for
+ *  them (learn-previews), where they are kept now that every course is getting an intro (12/14). */
+const previewUrl = (v: unknown): string | null =>
+  typeof v === "string" && /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/learn-previews\/[a-z0-9-]+\.mp4$/.test(v) ? v : null;
 /** an address inside the app's Learn, and nothing else (it is joined to the app's own address) */
 const learnPath = (v: unknown): string | null => (typeof v === "string" && /^\/learn\/[A-Za-z0-9/_-]+$/.test(v) ? v : null);
 
@@ -304,7 +306,7 @@ function readCourse(c: unknown): Course | null {
   const x = (c ?? {}) as Record<string, unknown>;
   const slug = text(x.slug), title = text(x.title);
   if (!slug || !title) return null;
-  return { slug, title, subtitle: text(x.subtitle), cover: /^https:\/\//.test(text(x.cover) ?? "") ? text(x.cover) : null, level: text(x.level), teacher: text(x.teacher), steps: count(x.steps), minutes: count(x.minutes), preview: previewPath(x.preview) };
+  return { slug, title, subtitle: text(x.subtitle), cover: /^https:\/\//.test(text(x.cover) ?? "") ? text(x.cover) : null, level: text(x.level), teacher: text(x.teacher), steps: count(x.steps), minutes: count(x.minutes), preview: previewUrl(x.preview) };
 }
 
 /** while the site is being built there is no earlier page to fall back on */
@@ -727,7 +729,7 @@ export default async function CoursesPage() {
                         {prices ? <span>{fill(LIBRARIES.price, { price: money(prices.one.month) })}</span> : null}
                       </div>
                     </div>
-                    <CourseShelf library={l.label} copy={LIBRARIES.shelf} courses={l.courses.map((c) => ({ slug: c.slug, title: c.title, cover: c.cover, preview: c.preview ? `${APP}${c.preview}` : null }))} />
+                    <CourseShelf library={l.label} copy={LIBRARIES.shelf} courses={l.courses.map((c) => ({ slug: c.slug, title: c.title, cover: c.cover, preview: c.preview }))} />
                   </article>
                 );
               })}
