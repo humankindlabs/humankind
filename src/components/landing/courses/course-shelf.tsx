@@ -34,6 +34,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { preconnect } from "react-dom";
 
 /** `preview`: the address of a small copy of the course's intro, for the courses that have one */
 export type ShelfCourse = { slug: string; title: string; cover: string | null; preview: string | null };
@@ -48,6 +49,14 @@ const REST = 300;
 const GONE = 770;
 /** a preview never plays longer than this, whatever its file holds (seconds): a course's intro is about a minute */
 const PREVIEW_SECONDS = 90;
+/** Starting a preview sooner (John 12/15: "can we make the video popup start quicker - it seem like it is taking a min
+ *  to load"). Measured on the page that day, from the pointer landing on a picture to the preview playing: 0.8 s, and
+ *  then the file itself opens with 0.6 s coming up from black and 0.3 s more before the first word. Three things:
+ *  the file is asked for as the picture starts to grow, not after it has grown (`PLAY_AFTER`, once 350 ms with nothing
+ *  fetched until then); it starts past its own way up from black (`PREVIEW_FROM`, a media fragment: every intro is
+ *  0.6 s of fade and speaks from 0.9 s); and the page reaches the previews' server before the first roll-over. */
+const PLAY_AFTER = 150;
+const PREVIEW_FROM = "#t=0.6";
 /** The widths a preview has smaller copies at, beside its 1280 file: `<name>-480.mp4`, `<name>-640.mp4` (the app's
  *  rules.ts PREVIEW_SIZES). The one nearest the size the picture is shown at is played: a browser shrinking 1280 to
  *  the 405 a grown picture is wide left the thin letters jagged (John 12/14: "y does the text look pixelated - let
@@ -105,8 +114,9 @@ function Preview({ src, width, copy, open }: { src: string; width: number; copy:
     const v = video.current;
     if (!v) return;
     v.muted = !wantSound;
-    v.src = copyFor(src, width);
-    const start = window.setTimeout(() => play(v), 350);
+    v.preload = "auto";
+    v.src = copyFor(src, width) + PREVIEW_FROM;
+    const start = window.setTimeout(() => play(v), PLAY_AFTER);
     return () => { window.clearTimeout(start); v.pause(); v.removeAttribute("src"); v.load(); };
     // `play` only reads the video it is handed
   }, [src, width]);
@@ -142,7 +152,7 @@ function Preview({ src, width, copy, open }: { src: string; width: number; copy:
         onError={(e) => {
           // a smaller copy that is not there: the 1280 file, which every preview has
           const v = e.currentTarget, now = v.getAttribute("src");
-          if (now && now !== src) { v.src = src; play(v); } else end(v);
+          if (now && !now.startsWith(src)) { v.src = src + PREVIEW_FROM; play(v); } else end(v);
         }} />
       {showing && (
         <button type="button" className="hk-cs-zoom-sound" aria-label={sound ? copy.soundOff : copy.soundOn}
@@ -200,6 +210,10 @@ export function CourseShelf({ courses, library, copy }: { courses: ShelfCourse[]
   for (let i = 0; i < courses.length; i += SIX) sixes.push(courses.slice(i, i + SIX));
   const twelves: ShelfCourse[][][] = [];
   for (let i = 0; i < sixes.length; i += 2) twelves.push(sixes.slice(i, i + 2));
+
+  // the previews' server is reached while the page is still being read, so the first roll-over does not wait for it
+  const first = courses.find((c) => c.preview)?.preview;
+  if (first) preconnect(new URL(first).origin);
 
   const box = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
