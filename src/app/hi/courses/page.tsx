@@ -533,7 +533,7 @@ export default async function CoursesPage() {
         .hk-cs-zoom { position: absolute; aspect-ratio: 16 / 9; will-change: transform; transform: scale(var(--from, 0.5)); transition: transform 0.35s ease 0.4s; }
         .hk-cs-zoom[data-open="true"] { transform: none; transition-delay: 0s; }
         /* its shadow is a layer of its own that fades, so nothing is painted again as it grows */
-        .hk-cs-zoom::before { content: ""; position: absolute; inset: 0; border-radius: 14px; box-shadow: 0 22px 60px rgba(0,3,28,0.75), 0 0 0 1px rgba(255,255,255,0.16); opacity: 0; transition: opacity 0.35s ease 0.4s; }
+        .hk-cs-zoom::before { content: ""; position: absolute; inset: 0; border-radius: 14px; box-shadow: 0 22px 60px rgba(0,3,28,0.75); opacity: 0; transition: opacity 0.35s ease 0.4s; }
         .hk-cs-zoom[data-open="true"]::before { opacity: 1; transition-delay: 0s; }
         .hk-cs-zoom-in { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; background: #00031C; }
         .hk-cs-zoom-in > img, .hk-cs-zoom-in > video, .hk-cs-zoom-in > .hk-cs-shelf-none { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

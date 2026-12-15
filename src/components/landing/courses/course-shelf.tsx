@@ -27,9 +27,10 @@
 // grows and shrinks on its own, so going from one straight to its neighbour shows one settling as the other rises;
 // the one asked for last is drawn over the others.
 //
-// A course the app gives a preview for plays it in the grown picture, without sound until its sound button is
-// pressed ("for Meditation Foundations - lets do a test and add the first min of the intro like the peacock video
-// sample does"). The preview is a file of the first minute alone ("cut a real one-minute file for the preview").
+// A course the app gives a preview for plays it in the grown picture ("for Meditation Foundations - lets do a test
+// and add the first min of the intro like the peacock video sample does"), with its sound on where the browser
+// allows it ("auto have the sound on") and a button to turn it off. The preview is a small copy of the course's
+// intro, which says what the course is and ends "Let's get started." ("that should be what is popping in the viewer").
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -45,8 +46,8 @@ const REST = 300;
 /** from the pointer leaving a grown picture to the picture being taken away (ms): the style sheet's 0.4 s hold and
  *  0.35 s shrink, and one frame over */
 const GONE = 770;
-/** a preview never plays longer than this, whatever its file holds (seconds) */
-const PREVIEW_SECONDS = 60;
+/** a preview never plays longer than this, whatever its file holds (seconds): a course's intro is about a minute */
+const PREVIEW_SECONDS = 90;
 
 /** how far apart two pages of the strip start */
 function stepOf(el: HTMLElement): number {
@@ -61,23 +62,52 @@ type Grown = { at: number; spot: Spot; open: boolean; over: number };
 
 const between = (v: number, low: number, high: number): number => Math.min(Math.max(v, low), Math.max(low, high));
 
+/** Whether previews play with their sound on. On from the start (John 12/14: "auto have the sound on"); the visitor's
+ *  own press of a preview's sound button is kept for the rest of their time on the page. */
+let wantSound = true;
+
 /** A course's preview, over the grown picture: it starts once the picture has grown, shows once it has frames, and
  *  gives the picture back when it ends or cannot play. Its address is given to the video here and taken away when
- *  it is done, so nothing goes on loading behind the page. */
-function Preview({ src, copy }: { src: string; copy: ShelfCopy }) {
+ *  it is done, so nothing goes on loading behind the page.
+ *
+ *  It plays with its sound on where the browser lets it. A browser plays sound only for a visitor who has already
+ *  pressed, tapped or typed something on the page (rolling over is not enough), so where it refuses, the preview
+ *  plays without sound, with its sound button showing so, and the next one tries again. `open`: the picture is at
+ *  its full size; while it is on its way back the sound fades with it (and comes back if the pointer does). */
+function Preview({ src, copy, open }: { src: string; copy: ShelfCopy; open: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [showing, setShowing] = useState(false);
-  const [sound, setSound] = useState(false);
+  const [sound, setSound] = useState(wantSound);
   const [over, setOver] = useState(false);
 
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    v.muted = true;
+    v.muted = !wantSound;
     v.src = src;
-    const start = window.setTimeout(() => { v.play().catch(() => {}); }, 350);
+    const start = window.setTimeout(() => {
+      v.play().catch(() => {
+        // refused with its sound on: without it, then
+        if (v.muted || !v.getAttribute("src")) return;
+        v.muted = true;
+        setSound(false);
+        v.play().catch(() => {});
+      });
+    }, 350);
     return () => { window.clearTimeout(start); v.pause(); v.removeAttribute("src"); v.load(); };
   }, [src]);
+
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    const to = open ? 1 : 0;
+    const step = window.setInterval(() => {
+      const next = to > v.volume ? Math.min(to, v.volume + 0.1) : Math.max(to, v.volume - 0.1);
+      v.volume = next;
+      if (next === to) window.clearInterval(step);
+    }, 40);
+    return () => window.clearInterval(step);
+  }, [open]);
 
   /** it is over, or it cannot play: the file is let go of at once */
   const end = (v: HTMLVideoElement) => {
@@ -91,7 +121,7 @@ function Preview({ src, copy }: { src: string; copy: ShelfCopy }) {
   if (over) return null;
   return (
     <>
-      <video ref={video} muted playsInline preload="none" data-on={showing} aria-hidden="true" tabIndex={-1}
+      <video ref={video} playsInline preload="none" data-on={showing} aria-hidden="true" tabIndex={-1}
         onPlaying={() => setShowing(true)}
         onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= PREVIEW_SECONDS) end(e.currentTarget); }}
         onEnded={(e) => end(e.currentTarget)}
@@ -99,6 +129,7 @@ function Preview({ src, copy }: { src: string; copy: ShelfCopy }) {
       {showing && (
         <button type="button" className="hk-cs-zoom-sound" aria-label={sound ? copy.soundOff : copy.soundOn}
           onClick={() => {
+            wantSound = !sound;
             if (video.current) video.current.muted = sound;
             setSound(!sound);
           }}>
@@ -136,7 +167,7 @@ function GrownPicture({ course, grown, copy, drawn }: { course: ShelfCourse; gro
         ) : (
           <span className="hk-cs-shelf-none">{course.title}</span>
         )}
-        {course.preview ? <Preview src={course.preview} copy={copy} /> : null}
+        {course.preview ? <Preview src={course.preview} copy={copy} open={grown.open} /> : null}
       </div>
     </div>
   );
