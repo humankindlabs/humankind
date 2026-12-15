@@ -540,8 +540,8 @@ export default async function CoursesPage() {
         .hk-cs-zoom-in > .hk-cs-shelf-none { font-size: 1.15rem; background: linear-gradient(135deg, hsl(var(--h) 60% 30%), hsl(var(--h) 50% 10%)); }
         .hk-cs-zoom-in > video { opacity: 0; transition: opacity 0.3s linear; }
         .hk-cs-zoom-in > video[data-on="true"] { opacity: 1; }
-        .hk-cs-zoom-sound { position: absolute; top: 0.6rem; right: 0.6rem; width: 36px; height: 36px; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: rgba(0,3,28,0.6); color: #fff; }
-        .hk-cs-zoom-sound:hover { background: rgba(0,3,28,0.8); }
+        .hk-cs-zoom-sound { --bg: #3a3b3e; position: absolute; top: 0.7rem; right: 0.7rem; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: var(--bg); color: #fff; }
+        .hk-cs-zoom-sound:hover { --bg: #4b4c50; }
         .hk-cs-zoom-sound:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) { .hk-cs-zoom, .hk-cs-zoom::before, .hk-cs-zoom-in > video { transition: none; } }
         .hk-cs-shelf-pic { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: linear-gradient(135deg, hsl(var(--h) 60% 30%), hsl(var(--h) 50% 10%)); }

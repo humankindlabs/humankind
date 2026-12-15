@@ -151,9 +151,13 @@ function Preview({ src, width, copy, open }: { src: string; width: number; copy:
             if (video.current) video.current.muted = sound;
             setSound(!sound);
           }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
-            {sound ? <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}
+          {/* a speaker in outline with its two waves, and a line through it when the sound is off, as on
+              peacocktv.com's cards (John 12/14, with a picture of theirs: "change the speaker view icon to look more
+              like this"). The line is drawn twice: first wider in the button's own colour, so it parts the speaker. */}
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M11.5 5.5 7 9H3.5v6H7l4.5 3.5z" />
+            <path d="M15 9.3a4 4 0 0 1 0 5.4M17.7 6.6a7.8 7.8 0 0 1 0 10.8" />
+            {!sound && <><path d="M4.5 19.5 19.5 4.5" strokeWidth="5" style={{ stroke: "var(--bg)" }} /><path d="M4.5 19.5 19.5 4.5" /></>}
           </svg>
         </button>
       )}
