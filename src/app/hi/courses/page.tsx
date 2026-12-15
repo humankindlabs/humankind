@@ -88,6 +88,12 @@ const HERO = {
 
 const FREE = {
   eyebrow: "Start free",
+  /** said above the course (John 12/15, with a picture of the course on the page: "right above this I want it to be
+   *  clear that people can take this course for free - letting them get an example of how our system works and the
+   *  instructors sounds") */
+  title: "Take a full course, free",
+  intro:
+    "See how courses at humankind work, and hear how our guides teach, before you choose anything. This one is yours from the first lesson to the last, with no account and nothing to pay.",
   /** {teacher} = the course's guides, as the app names them */
   withTeacher: "With {teacher}",
   /** {n} = number of video lessons */
@@ -648,13 +654,15 @@ export default async function CoursesPage() {
           <div style={{ maxWidth: "1080px", margin: "0 auto" }}>
             <Reveal direction="up">
               <Eyebrow>{FREE.eyebrow}</Eyebrow>
-              <div className="hk-cs-course">
+              <h2 style={heading}>{FREE.title}</h2>
+              <p style={{ ...body, maxWidth: "680px" }}>{FREE.intro}</p>
+              <div className="hk-cs-course" style={{ marginTop: "2rem" }}>
                 {free.cover ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="hk-cs-course-cover" src={free.cover} alt="" />
                 ) : null}
                 <div>
-                  <h2 style={{ ...heading, margin: 0, fontSize: "clamp(1.5rem, 3.2vw, 2rem)" }}>{free.title}</h2>
+                  <h3 style={{ ...heading, margin: 0, fontSize: "clamp(1.5rem, 3.2vw, 2rem)" }}>{free.title}</h3>
                   {free.subtitle ? <p style={{ ...body, marginTop: "0.5rem", fontSize: "1rem" }}>{free.subtitle}</p> : null}
                   <ul className="hk-cs-facts">
                     {free.teacher ? <li>{fill(FREE.withTeacher, { teacher: free.teacher })}</li> : null}
