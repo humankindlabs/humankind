@@ -23,8 +23,8 @@
 //      for, and every course in it as its picture alone, which carries its title and its guide (John 12/12: "remove the bottom text and just show the thumbnail"; and, of mindvalley.com: "see how
 //      mindvalley goes through each cat. while you are scrolling down - we should do that - please update our each
 //      course view"; components/landing/courses/sticky-stack.tsx). A picture grows in its place when it is rolled
-//      over or pressed, with the course before and after one press away, and a course the app gives a preview for
-//      plays the first minute of its intro there (John 12/14; components/landing/courses/course-shelf.tsx)
+//      over, moving as peacocktv.com's does, and a course the app gives a preview for plays the first minute of
+//      its intro there (John 12/14; components/landing/courses/course-shelf.tsx)
 //   4. the picker: the membership, the libraries (one or more, or all), the total, and on to the app's confirm step
 //      (components/landing/courses/course-picker.tsx)
 //   5. how paying works, and the questions
@@ -108,8 +108,8 @@ const LIBRARIES = {
    *  ({library} = its name) */
   shelf: {
     earlier: "Earlier courses in {library}", more: "More courses in {library}",
-    /** on a course's picture once it has grown: the course before it, the one after, and the preview's sound */
-    before: "The course before", after: "The course after", soundOn: "Turn the sound on", soundOff: "Turn the sound off",
+    /** on a course's picture once it has grown: its preview's sound */
+    soundOn: "Turn the sound on", soundOff: "Turn the sound off",
   },
 };
 
@@ -275,7 +275,7 @@ type Price = { month: number; year: number };
 /** a lesson's length as the app's course page writes it: 64 -> "1:04" */
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
 
-/** `preview`: where the start of the course's first video is asked for, in the app (the few courses that have one) */
+/** `preview`: the file of the first minute of the course's first video, in the app (the few courses that have one) */
 type Course = { slug: string; title: string; subtitle: string | null; cover: string | null; level: string | null; teacher: string | null; steps: number; minutes: number; preview: string | null };
 type Catalog = {
   open: boolean;
@@ -289,6 +289,8 @@ type Catalog = {
     stages: Array<{ title: string; summary: string | null; lessons: Array<{ title: string; seconds: number; path: string }> }>;
   }) | null;
 };
+/** a course's preview file in the app, and nothing else (it is joined to the app's own address) */
+const previewPath = (v: unknown): string | null => (typeof v === "string" && /^\/learn\/previews\/[a-z0-9-]+\.mp4$/.test(v) ? v : null);
 /** an address inside the app's Learn, and nothing else (it is joined to the app's own address) */
 const learnPath = (v: unknown): string | null => (typeof v === "string" && /^\/learn\/[A-Za-z0-9/_-]+$/.test(v) ? v : null);
 
@@ -302,7 +304,7 @@ function readCourse(c: unknown): Course | null {
   const x = (c ?? {}) as Record<string, unknown>;
   const slug = text(x.slug), title = text(x.title);
   if (!slug || !title) return null;
-  return { slug, title, subtitle: text(x.subtitle), cover: /^https:\/\//.test(text(x.cover) ?? "") ? text(x.cover) : null, level: text(x.level), teacher: text(x.teacher), steps: count(x.steps), minutes: count(x.minutes), preview: learnPath(x.preview) };
+  return { slug, title, subtitle: text(x.subtitle), cover: /^https:\/\//.test(text(x.cover) ?? "") ? text(x.cover) : null, level: text(x.level), teacher: text(x.teacher), steps: count(x.steps), minutes: count(x.minutes), preview: previewPath(x.preview) };
 }
 
 /** while the site is being built there is no earlier page to fall back on */
@@ -511,7 +513,7 @@ export default async function CoursesPage() {
         .hk-cs-lib-btn { display: inline-block; text-align: center; background: #fff; color: #00031C; padding: 0.75rem 1.6rem; border-radius: 99px; font-size: 0.95rem; font-weight: 700; text-decoration: none; }
         .hk-cs-lib-btn:hover { background: rgba(255,255,255,0.88); }
         .hk-cs-lib-btn:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 2px; }
-        .hk-cs-shelf-box { position: relative; min-width: 0; }
+        .hk-cs-shelf-box { position: relative; min-width: 0; isolation: isolate; }
         .hk-cs-shelf-strip { position: relative; display: flex; align-items: flex-start; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
         .hk-cs-shelf-strip::-webkit-scrollbar { display: none; }
         /* a page of the strip is twelve courses on a wide screen (two sixes, one above the other) and six on a phone
@@ -525,28 +527,23 @@ export default async function CoursesPage() {
         .hk-cs-shelf-nav button:disabled { cursor: default; opacity: 0.35; }
         .hk-cs-shelf-nav button:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 3px; }
         .hk-cs-shelf li { min-width: 0; text-align: center; }
-        .hk-cs-shelf-btn { display: block; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; cursor: zoom-in; }
-        .hk-cs-shelf-btn:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 2px; }
-        /* a course's picture, grown in its place over its neighbours (course-shelf.tsx): it starts on the small one */
-        .hk-cs-zoom { position: absolute; z-index: 5; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; background: #00031C; box-shadow: 0 22px 60px rgba(0,3,28,0.75), 0 0 0 1px rgba(255,255,255,0.16); cursor: pointer; animation: hk-cs-zoom-in 0.22s ease-out both; transition: left 0.2s ease, top 0.2s ease; }
-        .hk-cs-zoom[data-pinned="true"] { cursor: zoom-out; }
-        .hk-cs-zoom:focus { outline: none; }
-        .hk-cs-zoom:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 2px; }
-        @keyframes hk-cs-zoom-in { from { transform: scale(var(--from, 0.5)); } to { transform: none; } }
-        .hk-cs-zoom > img, .hk-cs-zoom > video, .hk-cs-zoom > .hk-cs-shelf-none { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-        .hk-cs-zoom > .hk-cs-shelf-none { font-size: 1.15rem; background: linear-gradient(135deg, hsl(var(--h) 60% 30%), hsl(var(--h) 50% 10%)); }
-        .hk-cs-zoom > video { opacity: 0; transition: opacity 0.35s ease; }
-        .hk-cs-zoom > video[data-on="true"] { opacity: 1; }
-        .hk-cs-zoom button { position: absolute; width: 36px; height: 36px; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-        .hk-cs-zoom button:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 2px; }
-        .hk-cs-zoom-go { top: 50%; transform: translateY(-50%); background: #fff; color: #00031C; box-shadow: 0 4px 16px rgba(0,3,28,0.5); }
-        .hk-cs-zoom-go:hover { background: rgba(255,255,255,0.88); }
-        .hk-cs-zoom-go:disabled { display: none; }
-        .hk-cs-zoom-before { left: 0.6rem; }
-        .hk-cs-zoom-after { right: 0.6rem; }
-        .hk-cs-zoom-sound { top: 0.6rem; right: 0.6rem; background: rgba(0,3,28,0.6); color: #fff; }
+        /* a course's picture, grown in its place over its neighbours when the pointer rests on it (course-shelf.tsx).
+           It is added small, on the small one (--from, and the point it grows from), and marked open. The timing is
+           peacocktv.com's: 0.35 s ease to grow; on the way back a 0.4 s hold, then 0.35 s. */
+        .hk-cs-zoom { position: absolute; aspect-ratio: 16 / 9; will-change: transform; transform: scale(var(--from, 0.5)); transition: transform 0.35s ease 0.4s; }
+        .hk-cs-zoom[data-open="true"] { transform: none; transition-delay: 0s; }
+        /* its shadow is a layer of its own that fades, so nothing is painted again as it grows */
+        .hk-cs-zoom::before { content: ""; position: absolute; inset: 0; border-radius: 14px; box-shadow: 0 22px 60px rgba(0,3,28,0.75), 0 0 0 1px rgba(255,255,255,0.16); opacity: 0; transition: opacity 0.35s ease 0.4s; }
+        .hk-cs-zoom[data-open="true"]::before { opacity: 1; transition-delay: 0s; }
+        .hk-cs-zoom-in { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; background: #00031C; }
+        .hk-cs-zoom-in > img, .hk-cs-zoom-in > video, .hk-cs-zoom-in > .hk-cs-shelf-none { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .hk-cs-zoom-in > .hk-cs-shelf-none { font-size: 1.15rem; background: linear-gradient(135deg, hsl(var(--h) 60% 30%), hsl(var(--h) 50% 10%)); }
+        .hk-cs-zoom-in > video { opacity: 0; transition: opacity 0.3s linear; }
+        .hk-cs-zoom-in > video[data-on="true"] { opacity: 1; }
+        .hk-cs-zoom-sound { position: absolute; top: 0.6rem; right: 0.6rem; width: 36px; height: 36px; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: rgba(0,3,28,0.6); color: #fff; }
         .hk-cs-zoom-sound:hover { background: rgba(0,3,28,0.8); }
-        @media (prefers-reduced-motion: reduce) { .hk-cs-zoom { animation: none; transition: none; } .hk-cs-zoom > video { transition: none; } }
+        .hk-cs-zoom-sound:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) { .hk-cs-zoom, .hk-cs-zoom::before, .hk-cs-zoom-in > video { transition: none; } }
         .hk-cs-shelf-pic { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: linear-gradient(135deg, hsl(var(--h) 60% 30%), hsl(var(--h) 50% 10%)); }
         .hk-cs-shelf-none { display: flex; align-items: center; justify-content: center; padding: 0.5rem; font-size: 0.85rem; font-weight: 600; line-height: 1.3; color: #fff; }
         .hk-cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

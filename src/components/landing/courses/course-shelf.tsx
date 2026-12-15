@@ -11,28 +11,41 @@
 // own width, and moves it: a swipe, a trackpad and the buttons all agree. Where there is one page there are no
 // buttons: for six or fewer everywhere, and for twelve or fewer on a wide screen (`data-wide`, read by the style sheet).
 //
-// A course's picture grows in its place when the pointer rests on it, or when it is pressed (John 12/14, with a
-// picture of peacocktv.com's rows: "have these clickable to magnify the thumbnail and can go left and right - I
-// don't think we should do a full lightbox"; "something like when you roll over these show thumbnails and it pops a
-// video up - we should just magnify the thumbnail"). It is the picture alone, twice as wide, over its neighbours,
-// with a button on each side to the course before and the course after; the page behind it is not covered or dimmed.
-// Rolled over, it goes when the pointer leaves. Pressed, it stays until it is pressed again, something else is
-// pressed, or Esc. A course the app gives a preview for plays the start of its first video in the grown picture,
-// without sound until its sound button is pressed, for a minute ("for Meditation Foundations - lets do a test and
-// add the first min of the intro like the peacock video sample does").
+// A course's picture grows in its place when the pointer rests on it (John 12/14, with a picture of peacocktv.com's
+// rows: "something like when you roll over these show thumbnails and it pops a video up - we should just magnify the
+// thumbnail"; "I don't think we should do a full lightbox"). It is the picture alone, twice as wide, over its
+// neighbours; the page behind it is not covered or dimmed. Rolling over is the only way to it: for half a day a
+// press opened it too, with a button to the course before and after, and John took those out ("remove the left
+// right option and just active the with a hover"; "remove the clickable option and the magnify glass tool - we
+// should just offer the hover option"). So a phone, which has no pointer to rest, shows the pictures as they are.
+//
+// It moves as peacocktv.com's does, measured there in Chrome ("test the over effect in chrome - it is smooth we
+// should mimic this"): the pointer rests 0.3 s, the picture grows over 0.35 s (ease) from where the small one sits;
+// when the pointer leaves it holds 0.4 s, then shrinks back over 0.35 s, and coming back within that time grows it
+// again from wherever it has got to. The timing is the style sheet's (.hk-cs-zoom in the page's <style>): this adds
+// the grown picture small, lets it be drawn, then marks it open, and takes it away once it has shrunk. Each picture
+// grows and shrinks on its own, so going from one straight to its neighbour shows one settling as the other rises;
+// the one asked for last is drawn over the others.
+//
+// A course the app gives a preview for plays it in the grown picture, without sound until its sound button is
+// pressed ("for Meditation Foundations - lets do a test and add the first min of the intro like the peacock video
+// sample does"). The preview is a file of the first minute alone ("cut a real one-minute file for the preview").
 "use client";
 
 import { useEffect, useRef, useState } from "react";
 
-/** `preview`: the address of the start of the course's first video, for the few courses that have one */
+/** `preview`: the file of the first minute of the course's first video, for the few courses that have one */
 export type ShelfCourse = { slug: string; title: string; cover: string | null; preview: string | null };
 /** what a screen reader hears for the buttons. {library} = the library's name. */
-export type ShelfCopy = { earlier: string; more: string; before: string; after: string; soundOn: string; soundOff: string };
+export type ShelfCopy = { earlier: string; more: string; soundOn: string; soundOff: string };
 
 const SIX = 6;
-/** how long the pointer rests on a picture before it grows (ms) */
-const REST = 400;
-/** how much of a course's first video a preview plays (seconds) */
+/** how long the pointer rests on a picture before it grows (ms): peacocktv.com's */
+const REST = 300;
+/** from the pointer leaving a grown picture to the picture being taken away (ms): the style sheet's 0.4 s hold and
+ *  0.35 s shrink, and one frame over */
+const GONE = 770;
+/** a preview never plays longer than this, whatever its file holds (seconds) */
 const PREVIEW_SECONDS = 60;
 
 /** how far apart two pages of the strip start */
@@ -42,23 +55,15 @@ function stepOf(el: HTMLElement): number {
 
 /** where the grown picture sits in the shelf's box, and the point it grows from (so it starts on the small one) */
 type Spot = { left: number; top: number; width: number; scale: number; fromX: number; fromY: number };
-type Grown = { at: number; pinned: boolean; spot: Spot };
-
-/** which course's small picture is at a point of the window, under whatever is drawn over it; -1 for none */
-function courseAt(frame: HTMLElement | null, point: { x: number; y: number } | null): number {
-  if (!frame || !point) return -1;
-  for (const el of document.elementsFromPoint(point.x, point.y)) {
-    const button = el.closest(".hk-cs-shelf-btn");
-    if (button instanceof HTMLElement && frame.contains(button)) return Number(button.dataset.at ?? -1);
-  }
-  return -1;
-}
+/** a grown picture: `open` = at its full size (or on its way there); not open = small, or on its way back.
+ *  `over` = how lately it was last asked for: the latest is drawn over the others. */
+type Grown = { at: number; spot: Spot; open: boolean; over: number };
 
 const between = (v: number, low: number, high: number): number => Math.min(Math.max(v, low), Math.max(low, high));
 
-/** The start of a course's first video, over the grown picture: it waits for the picture to finish growing, shows
- *  once it has frames, and gives the picture back after a minute or if it cannot play. Its address is given to the
- *  video here and taken away when the picture closes, so nothing goes on loading behind the page. */
+/** A course's preview, over the grown picture: it starts once the picture has grown, shows once it has frames, and
+ *  gives the picture back when it ends or cannot play. Its address is given to the video here and taken away when
+ *  it is done, so nothing goes on loading behind the page. */
 function Preview({ src, copy }: { src: string; copy: ShelfCopy }) {
   const video = useRef<HTMLVideoElement>(null);
   const [showing, setShowing] = useState(false);
@@ -70,11 +75,11 @@ function Preview({ src, copy }: { src: string; copy: ShelfCopy }) {
     if (!v) return;
     v.muted = true;
     v.src = src;
-    const start = window.setTimeout(() => { v.play().catch(() => {}); }, 450);
+    const start = window.setTimeout(() => { v.play().catch(() => {}); }, 350);
     return () => { window.clearTimeout(start); v.pause(); v.removeAttribute("src"); v.load(); };
   }, [src]);
 
-  /** the minute is over, or it cannot play: the file is let go of at once (the picture may stay open a long time) */
+  /** it is over, or it cannot play: the file is let go of at once */
   const end = (v: HTMLVideoElement) => {
     if (!v.getAttribute("src")) return;
     v.pause();
@@ -93,8 +98,7 @@ function Preview({ src, copy }: { src: string; copy: ShelfCopy }) {
         onError={(e) => end(e.currentTarget)} />
       {showing && (
         <button type="button" className="hk-cs-zoom-sound" aria-label={sound ? copy.soundOff : copy.soundOn}
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={() => {
             if (video.current) video.current.muted = sound;
             setSound(!sound);
           }}>
@@ -108,6 +112,36 @@ function Preview({ src, copy }: { src: string; copy: ShelfCopy }) {
   );
 }
 
+/** One grown picture. It is added small, on the small one; once the browser has been made to work that out it says
+ *  so (`drawn`), and only then is it marked open, so the style sheet always has somewhere to grow it from, however
+ *  busy the page is. Its preview plays for as long as it is there: through the hold and the way back, so coming
+ *  back to it does not start the preview again. */
+function GrownPicture({ course, grown, copy, drawn }: { course: ShelfCourse; grown: Grown; copy: ShelfCopy; drawn: () => void }) {
+  const el = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    el.current?.getBoundingClientRect();
+    const frame = requestAnimationFrame(drawn);
+    return () => cancelAnimationFrame(frame);
+    // once, when it is added: `drawn` is a new function at every drawing of the shelf, and does the same thing
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const { spot } = grown;
+  return (
+    <div ref={el} className="hk-cs-zoom" data-for={grown.at} data-open={grown.open}
+      style={{ left: spot.left, top: spot.top, width: spot.width, zIndex: grown.over, transformOrigin: `${spot.fromX}px ${spot.fromY}px`, "--from": spot.scale } as React.CSSProperties}>
+      <div className="hk-cs-zoom-in">
+        {course.cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={course.cover} alt="" decoding="async" />
+        ) : (
+          <span className="hk-cs-shelf-none">{course.title}</span>
+        )}
+        {course.preview ? <Preview src={course.preview} copy={copy} /> : null}
+      </div>
+    </div>
+  );
+}
+
 export function CourseShelf({ courses, library, copy }: { courses: ShelfCourse[]; library: string; copy: ShelfCopy }) {
   const sixes: ShelfCourse[][] = [];
   for (let i = 0; i < courses.length; i += SIX) sixes.push(courses.slice(i, i + SIX));
@@ -116,24 +150,21 @@ export function CourseShelf({ courses, library, copy }: { courses: ShelfCourse[]
 
   const box = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
-  const card = useRef<HTMLDivElement>(null);
   // until the strip has been measured: a phone's count of pages, at the first of them
   const [at, setAt] = useState(0);
   const [count, setCount] = useState(sixes.length);
   /** which sixes are in view (null until measured): the others are kept from a screen reader */
   const [seen, setSeen] = useState<boolean[] | null>(null);
-  /** the course whose picture is grown, or none */
-  const [grown, setGrown] = useState<Grown | null>(null);
+  /** the pictures that are grown, growing or shrinking */
+  const [grown, setGrown] = useState<Grown[]>([]);
+  /** the wait before the picture under the pointer grows */
   const rest = useRef<number | null>(null);
-  /** the strip has just been moved by this, to bring a course's page into view: not a swipe, so the grown picture
-   *  stays (held for half a second: settling on the page can take the strip more than one step) */
-  const moved = useRef(false);
-  const settle = useRef<number | null>(null);
-  /** where the mouse was last seen over the shelf */
+  /** for each picture on its way back: the wait until it is taken away */
+  const going = useRef(new Map<number, number>());
+  /** where the mouse was last seen */
   const point = useRef<{ x: number; y: number } | null>(null);
-  /** a grown picture was just closed by a press or Esc with the pointer still on this course's small picture
-   *  (it had been under the grown one): that one must not grow again until the pointer has left it */
-  const quiet = useRef(-1);
+  /** counts the askings, for `over` */
+  const asked = useRef(0);
 
   useEffect(() => {
     const el = strip.current;
@@ -165,15 +196,14 @@ export function CourseShelf({ courses, library, copy }: { courses: ShelfCourse[]
   };
   const name = (words: string) => words.replace("{library}", library);
 
-  const small = (i: number) => box.current?.querySelector<HTMLElement>(`[data-at="${i}"]`) ?? null;
-
-  /** where course i's grown picture goes: twice its width (the whole shelf on a phone), centred on the small one
-   *  and kept inside the shelf's box */
+  /** where course i's grown picture goes: twice its width, centred on the small one and kept inside the shelf's
+   *  box; null when the small one is not in view */
   const spotOf = (i: number): Spot | null => {
-    const frame = box.current, thumb = small(i);
-    if (!frame || !thumb) return null;
-    const b = frame.getBoundingClientRect(), t = thumb.getBoundingClientRect();
-    if (t.width <= 0 || b.width <= 0) return null;
+    const frame = box.current, el = strip.current;
+    const thumb = frame?.querySelector<HTMLElement>(`[data-at="${i}"]`);
+    if (!frame || !el || !thumb) return null;
+    const b = frame.getBoundingClientRect(), t = thumb.getBoundingClientRect(), edge = el.getBoundingClientRect();
+    if (t.width <= 0 || b.width <= 0 || t.left < edge.left - 1 || t.right > edge.right + 1) return null;
     const gap = parseFloat(getComputedStyle(thumb.closest(".hk-cs-shelf") ?? thumb).columnGap) || 0;
     const width = Math.min(b.width, t.width * 2 + gap);
     const height = width * (t.height / t.width);
@@ -188,158 +218,146 @@ export function CourseShelf({ courses, library, copy }: { courses: ShelfCourse[]
     if (rest.current != null) window.clearTimeout(rest.current);
     rest.current = null;
   };
+  /** course i's grown picture, if it is on the page */
+  const pictureOf = (i: number) => box.current?.querySelector<HTMLElement>(`.hk-cs-zoom[data-for="${i}"]`) ?? null;
+  /** whether the pointer, where it was last seen, is on course i's grown picture */
+  const pointerOn = (i: number): boolean => {
+    const p = point.current, picture = pictureOf(i);
+    return !!p && !!picture && picture.contains(document.elementFromPoint(p.x, p.y));
+  };
 
-  /** grow course i's picture; `pinned` = it was pressed, so it stays when the pointer leaves */
-  const show = (i: number, pinned: boolean) => {
-    stopRest();
-    const el = strip.current, thumb = small(i);
-    if (!el || !thumb) return;
-    // its page of the strip first, at once, when it is on another (for a press: resting the pointer moves nothing)
-    const six = thumb.closest<HTMLElement>(".hk-cs-shelf");
-    if (six) {
-      const edge = el.getBoundingClientRect(), r = six.getBoundingClientRect();
-      if (r.left < edge.left - 1 || r.right > edge.right + 1) {
-        if (!pinned) return;
-        moved.current = true;
-        if (settle.current != null) window.clearTimeout(settle.current);
-        settle.current = window.setTimeout(() => { moved.current = false; }, 500);
-        el.scrollTo({ left: el.scrollLeft + r.left - edge.left, behavior: "auto" });
-      }
+  /** course i's picture to its full size (or back to it, from wherever it has got to), over the others */
+  const open = (i: number) => {
+    const wait = going.current.get(i);
+    if (wait != null) window.clearTimeout(wait);
+    going.current.delete(i);
+    const over = ++asked.current;
+    setGrown((now) => now.map((g) => (g.at === i ? { ...g, open: true, over } : g)));
+  };
+
+  /** course i's picture back to the small one, and taken away once it is there (at once for anyone who asks for
+   *  less motion: nothing moves, so there is nothing to wait for) */
+  const shrink = (i: number) => {
+    if (going.current.has(i)) return;
+    setGrown((now) => now.map((g) => (g.at === i ? { ...g, open: false } : g)));
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    going.current.set(i, window.setTimeout(() => {
+      going.current.delete(i);
+      setGrown((now) => now.filter((g) => g.at !== i));
+    }, calm ? 0 : GONE));
+  };
+
+  /** the pointer has rested on course i's small picture: its grown one is added, small (GrownPicture opens it) */
+  const grow = (i: number) => {
+    if (pictureOf(i)) {
+      if (going.current.has(i)) open(i);
+      return;
     }
     const spot = spotOf(i);
     if (!spot) return;
-    // a rolled-over picture never takes the place of a pressed one
-    setGrown((now) => (!pinned && now?.pinned ? now : { at: i, pinned, spot }));
+    const over = ++asked.current;
+    setGrown((now) => (now.some((g) => g.at === i) ? now : [...now, { at: i, spot, open: false, over }]));
   };
 
-  /** put the grown picture back; the keys go back to the small one if the grown one had them */
-  const hide = () => {
-    stopRest();
-    const back = grown && card.current?.contains(document.activeElement) ? small(grown.at) : null;
-    quiet.current = courseAt(box.current, point.current);
-    setGrown(null);
-    back?.focus({ preventScroll: true });
+  /** course i's grown picture has been drawn small: open it, unless the pointer has gone in the meantime */
+  const drawn = (i: number) => {
+    if (going.current.has(i)) return;
+    if (pointerOn(i)) open(i);
+    else shrink(i);
   };
 
-  const shownAt = grown?.at ?? -1;
-  const pinned = grown?.pinned ?? false;
-
-  // a pressed picture takes the keys (left, right, Esc), and keeps them as it moves to the course before or after
   useEffect(() => {
-    if (shownAt >= 0 && pinned && !card.current?.contains(document.activeElement)) card.current?.focus({ preventScroll: true });
-  }, [shownAt, pinned]);
-
-  useEffect(() => {
-    if (shownAt < 0) return;
     const frame = box.current, el = strip.current;
     if (!frame || !el) return;
-    const inside = (target: EventTarget | null) => target instanceof Node && !!card.current?.contains(target);
-    const close = () => {
-      const back = inside(document.activeElement) ? frame.querySelector<HTMLElement>(`[data-at="${shownAt}"]`) : null;
-      setGrown(null);
-      back?.focus({ preventScroll: true });
-    };
-    // rolled over: gone when the pointer is on neither the grown picture nor the small one under it
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType === "mouse") point.current = { x: e.clientX, y: e.clientY };
-      if (pinned || e.pointerType !== "mouse" || inside(e.target)) return;
-      const thumb = frame.querySelector(`[data-at="${shownAt}"]`);
-      if (!(e.target instanceof Node && thumb?.contains(e.target))) close();
-    };
-    // pressed: gone when anything else is pressed (another course's picture answers for itself)
-    const onDown = (e: PointerEvent) => {
-      if (!pinned || inside(e.target)) return;
-      if (e.target instanceof Element && frame.contains(e.target) && e.target.closest(".hk-cs-shelf-btn")) return;
-      close();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        quiet.current = courseAt(frame, point.current);
-        close();
-      } else if (inside(document.activeElement) && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-        // only while the grown picture has the keys: elsewhere on the page they are the page's
-        const to = shownAt + (e.key === "ArrowLeft" ? -1 : 1);
-        if (to < 0 || to >= courses.length) return;
-        e.preventDefault();
-        frame.querySelector<HTMLElement>(e.key === "ArrowLeft" ? ".hk-cs-zoom-before" : ".hk-cs-zoom-after")?.click();
+    const waits = going.current;
+    const all = () => Array.from(frame.querySelectorAll<HTMLElement>(".hk-cs-zoom"));
+    /** each grown picture: kept (or turned round, if it was on its way back) with the pointer on it, sent back
+     *  without. One still being added is left to GrownPicture. */
+    const sort = (on: (picture: HTMLElement) => boolean) => {
+      for (const picture of all()) {
+        const i = Number(picture.dataset.for);
+        if (!on(picture)) shrink(i);
+        else if (waits.has(i)) open(i);
       }
     };
-    // a swipe of the strip takes the small picture away from under it
-    const onStrip = () => { if (!moved.current) close(); };
-    // rolled over: also gone when the page is scrolled, or the pointer leaves the window
-    const onPage = () => { if (!pinned) close(); };
-    // the shelf changed width (the window, or the phone turned): it would sit in the wrong place
+    // Read from where the pointer is and not from a picture's own enter and leave: one that grew under a pointer
+    // that never moved has not been entered, and would never be left.
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      point.current = { x: e.clientX, y: e.clientY };
+      sort((picture) => e.target instanceof Node && picture.contains(e.target));
+    };
+    // the page moved under a pointer that did not: the same question, asked of where the pointer was last seen
+    const onPage = () => {
+      const p = point.current;
+      const under = p ? document.elementFromPoint(p.x, p.y) : null;
+      sort((picture) => !!under && picture.contains(under));
+    };
+    const back = () => sort(() => false);
+    // the small pictures moved from under them (a swipe of the strip, the window's width), or the page is out of
+    // sight (a preview with its sound on must not go on playing there): gone at once
+    const away = () => {
+      for (const wait of waits.values()) window.clearTimeout(wait);
+      waits.clear();
+      setGrown((now) => (now.length ? [] : now));
+    };
+    const onHide = () => { if (document.visibilityState === "hidden") away(); };
     let width = frame.clientWidth;
     const sizes = new ResizeObserver(() => {
       if (Math.abs(frame.clientWidth - width) < 1) return;
       width = frame.clientWidth;
-      close();
+      away();
     });
     sizes.observe(frame);
     document.addEventListener("pointermove", onMove);
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    el.addEventListener("scroll", onStrip, { passive: true });
+    document.documentElement.addEventListener("mouseleave", back);
+    document.addEventListener("visibilitychange", onHide);
     window.addEventListener("scroll", onPage, { passive: true });
-    document.documentElement.addEventListener("mouseleave", onPage);
+    el.addEventListener("scroll", away, { passive: true });
     return () => {
-      document.documentElement.removeEventListener("mouseleave", onPage);
       sizes.disconnect();
       document.removeEventListener("pointermove", onMove);
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-      el.removeEventListener("scroll", onStrip);
+      document.documentElement.removeEventListener("mouseleave", back);
+      document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("scroll", onPage);
+      el.removeEventListener("scroll", away);
+      stopRest();
+      for (const wait of waits.values()) window.clearTimeout(wait);
+      waits.clear();
     };
-  }, [shownAt, pinned, courses.length]);
-
-  useEffect(() => () => {
-    stopRest();
-    if (settle.current != null) window.clearTimeout(settle.current);
+    // open and shrink read only what is kept between drawings (the refs) and set state from its latest value, so
+    // the ones from the first drawing do the same work as any later ones
   }, []);
-
-  const shown = grown ? courses[grown.at] : null;
 
   return (
     <div ref={box} className="hk-cs-shelf-box">
       <div ref={strip} className="hk-cs-shelf-strip">
         {twelves.map((twelve, t) => (
           <div key={twelve[0][0].slug} className="hk-cs-shelf-page">
-            {twelve.map((six, s) => {
-              const away = !!seen && seen[t * 2 + s] === false;
-              return (
-                <ul key={six[0].slug} className="hk-cs-shelf" aria-hidden={away ? true : undefined}>
-                  {six.map((c, k) => {
-                    const i = (t * 2 + s) * SIX + k;
-                    return (
-                      <li key={c.slug}>
-                        <button type="button" className="hk-cs-shelf-btn" data-at={i} tabIndex={away ? -1 : undefined}
-                          aria-expanded={grown?.at === i}
-                          onClick={() => (grown?.at === i && grown.pinned ? hide() : show(i, true))}
-                          onPointerEnter={(e) => {
-                            if (e.pointerType !== "mouse") return;
-                            point.current = { x: e.clientX, y: e.clientY };
-                            if (quiet.current === i) return;
-                            stopRest();
-                            rest.current = window.setTimeout(() => show(i, false), REST);
-                          }}
-                          onPointerLeave={() => {
-                            stopRest();
-                            if (quiet.current === i) quiet.current = -1;
-                          }}>
-                          {c.cover ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img className="hk-cs-shelf-pic" src={c.cover} alt={c.title} loading="lazy" decoding="async" width={320} height={180} />
-                          ) : (
-                            <span className="hk-cs-shelf-pic hk-cs-shelf-none">{c.title}</span>
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              );
-            })}
+            {twelve.map((six, s) => (
+              <ul key={six[0].slug} className="hk-cs-shelf" aria-hidden={seen && seen[t * 2 + s] === false ? true : undefined}>
+                {six.map((c, k) => {
+                  const i = (t * 2 + s) * SIX + k;
+                  return (
+                    <li key={c.slug} data-at={i}
+                      onPointerEnter={(e) => {
+                        if (e.pointerType !== "mouse") return;
+                        point.current = { x: e.clientX, y: e.clientY };
+                        stopRest();
+                        rest.current = window.setTimeout(() => grow(i), REST);
+                      }}
+                      onPointerLeave={stopRest}>
+                      {c.cover ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img className="hk-cs-shelf-pic" src={c.cover} alt={c.title} loading="lazy" decoding="async" width={320} height={180} />
+                      ) : (
+                        <span className="hk-cs-shelf-pic hk-cs-shelf-none">{c.title}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ))}
           </div>
         ))}
       </div>
@@ -353,32 +371,10 @@ export function CourseShelf({ courses, library, copy }: { courses: ShelfCourse[]
           </button>
         </div>
       )}
-      {grown && shown && (
-        <div ref={card} className="hk-cs-zoom" role="dialog" aria-label={shown.title} tabIndex={-1} data-pinned={grown.pinned}
-          onBlur={(e) => { if (grown.pinned && e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) setGrown(null); }}
-          style={{ left: grown.spot.left, top: grown.spot.top, width: grown.spot.width, transformOrigin: `${grown.spot.fromX}px ${grown.spot.fromY}px`, "--from": grown.spot.scale } as React.CSSProperties}
-          onClick={(e) => {
-            if ((e.nativeEvent as PointerEvent).pointerType === "mouse") point.current = { x: e.clientX, y: e.clientY };
-            if (grown.pinned) hide();
-            else setGrown({ ...grown, pinned: true });
-          }}>
-          {shown.cover ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={shown.slug} src={shown.cover} alt="" decoding="async" />
-          ) : (
-            <span className="hk-cs-shelf-none">{shown.title}</span>
-          )}
-          {shown.preview ? <Preview key={shown.slug} src={shown.preview} copy={copy} /> : null}
-          <button type="button" className="hk-cs-zoom-go hk-cs-zoom-before" disabled={grown.at <= 0} aria-label={copy.before}
-            onClick={(e) => { e.stopPropagation(); show(grown.at - 1, true); }}>
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </button>
-          <button type="button" className="hk-cs-zoom-go hk-cs-zoom-after" disabled={grown.at >= courses.length - 1} aria-label={copy.after}
-            onClick={(e) => { e.stopPropagation(); show(grown.at + 1, true); }}>
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L11 8 L6 13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </button>
-        </div>
-      )}
+      {grown.map((g) => {
+        const c = courses[g.at];
+        return c ? <GrownPicture key={c.slug} course={c} grown={g} copy={copy} drawn={() => drawn(g.at)} /> : null;
+      })}
     </div>
   );
 }
