@@ -398,11 +398,13 @@ export function CoursePicker({
             <strong>{money(total)}</strong> <small>{per}</small>
             {!plan && !nothing ? <small style={{ display: "block", marginTop: "0.15rem" }}>{copy.totalMember}</small> : null}
           </span>
+          {/* nothing picked, or Learn not open yet in the app (Learn review 12/15: a visitor made an account and only
+              then read "Courses open soon"): the button does nothing */}
           <a
             className="hk-pk-cta"
-            href={nothing ? undefined : href}
-            role={nothing ? "link" : undefined}
-            aria-disabled={nothing || undefined}
+            href={nothing || !open ? undefined : href}
+            role={nothing || !open ? "link" : undefined}
+            aria-disabled={nothing || !open || undefined}
             data-hk-event="landing.plan"
             data-hk-tier={picks.join(",") || "none"}
             data-hk-every={every}
