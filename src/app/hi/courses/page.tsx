@@ -5,7 +5,8 @@
 // for the courses under the humankind.center site - we should offer the Getting started with humankind course for free
 // on that page so people can take the course before purchasing - the page should have a purchase list").
 //
-// HIDDEN until John says so: robots noindex/nofollow, not in sitemap.ts, not linked from the nav, the footer or any page.
+// PUBLIC since 12/16 (John: "I think we are ready to open the courses"; "Yes, make it public"): indexed, in sitemap.ts,
+// linked from the site's nav and footer as Courses.
 //
 // The free course is shown here the way the app shows a course (John 12/12: "we should be offering the full Getting
 // started course on this page and use our layout"; its cover, what it is, its stages and lessons), and its lessons
@@ -283,7 +284,6 @@ export const metadata: Metadata = {
   title: META.title,
   description: META.description,
   alternates: { canonical: "https://humankind.center/hi/courses" },
-  robots: { index: false, follow: false },
   openGraph: {
     type: "website",
     title: META.share.title,

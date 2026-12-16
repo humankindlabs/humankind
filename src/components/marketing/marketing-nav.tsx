@@ -18,6 +18,7 @@ const NAV_LINKS = [
   { label: "Our Vision",         href: "/our-vision" },
   { label: "What is humankind",  href: "/what-is-humankind" },
   { label: "How it works",       href: "/how-it-works" },
+  { label: "Courses",            href: "/hi/courses" },
   { label: "Connect",            href: "/connect" },
   { label: "Book the Venue",     href: "https://venue.humankind.center/", external: true },
 ] as const;
