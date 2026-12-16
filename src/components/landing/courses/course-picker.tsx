@@ -86,8 +86,8 @@ export type PickerCopy = {
 
 type Every = "month" | "year";
 type Membership = "online" | "full" | "member";
-/** the paid memberships, as the app names them (its lib/membership/tier-access.ts) */
-const PAID_TIERS = ["online", "full", "kids"];
+/** the memberships courses are for, as the app names them: Online and Full (John 12/16: not Kids) */
+const PAID_TIERS = ["online", "full"];
 type Price = { month: number; year: number };
 
 const GREEN = "#0CB001";
