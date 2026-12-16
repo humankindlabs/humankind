@@ -21,6 +21,7 @@ export const ab = {
     "tickets",       // ← always live: tickets + the collectable cards, the featured event's button (John 11/9)
     "events",        // ← always live
     "liveCTA",       // ← always live
+    "courses",       // ← always live: Learn, under the 24/7 network (John 12/16)
     "pricing",       // ← always live
     "testimonials",  // ← rotating slot 1
     "communityCTA",  // ← rotating slot 2
@@ -37,6 +38,7 @@ export type SectionKey =
   | "tickets"
   | "events"
   | "liveCTA"
+  | "courses"
   | "marqueeStrip"
   | "testimonials"
   | "pricing"

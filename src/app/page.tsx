@@ -28,6 +28,7 @@ import { SectionFAQ }          from "@/components/homepage/sections/SectionFAQ";
 import { SectionEvents }       from "@/components/homepage/sections/SectionEvents";
 import { SectionTickets }      from "@/components/homepage/sections/SectionTickets";
 import { SectionLiveCTA }      from "@/components/homepage/sections/SectionLiveCTA";
+import { SectionCourses }      from "@/components/homepage/sections/SectionCourses";
 import { SectionPricing }      from "@/components/homepage/sections/SectionPricing";
 import { SectionCommunityCTA } from "@/components/homepage/sections/SectionCommunityCTA";
 
@@ -104,6 +105,7 @@ export default async function HomePage() {
       case "tickets":       return <SectionTickets key={key} events={cardEvents} />;
       case "events":        return <SectionEvents key={key} events={events.slice(0, 3)} />;
       case "liveCTA":       return <SectionLiveCTA key={key} broadcast={broadcast} />;
+      case "courses":       return <SectionCourses key={key} />;
       case "pricing":       return <SectionPricing key={key} />;
       case "communityCTA":  return <SectionCommunityCTA key={key} />;
       default:              return null;
