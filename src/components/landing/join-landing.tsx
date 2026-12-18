@@ -433,11 +433,12 @@ function HomeSections({ home }: { home: HomeExtras }) {
               <p>Our members&apos; channel, 24/7: the showcases, music and dance nights, and the shows our members make.</p>
               <span style={{ color: "#FF8A3D" }}>Watch ROOT with Online Access →</span>
             </a>
-            <a className="hk-home-chan" href={`${APP}/register?tier=free&redirect=${encodeURIComponent("/media/channel/orbit")}`} style={{ background: "linear-gradient(160deg, rgba(95,212,255,0.16), #05060D 70%)", border: "1px solid rgba(95,212,255,0.35)" }}>
+            {/* ORBIT plays on the site itself with no account (John 12/18: "yes let ORBIT play with no account ... have it in humankind.center/tv/ORBIT") */}
+            <Link className="hk-home-chan" href="/tv/ORBIT" style={{ background: "linear-gradient(160deg, rgba(95,212,255,0.16), #05060D 70%)", border: "1px solid rgba(95,212,255,0.35)" }}>
               <OrbitWordmark title="ORBIT" className="orbit" />
-              <p>Free, 24/7: our shows around the clock, here with a free account and on YouTube.</p>
-              <span style={{ color: "#5FD4FF" }}>Watch ORBIT free →</span>
-            </a>
+              <p>Free, 24/7: our shows around the clock, right here with no account, and on YouTube.</p>
+              <span style={{ color: "#5FD4FF" }}>Watch ORBIT now →</span>
+            </Link>
           </div>
         </div>
       </section>
