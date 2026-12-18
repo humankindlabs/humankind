@@ -17,6 +17,12 @@
 // tries with sound, falls back to starting silent with a "Tap for sound" button, and when even that is held back
 // shows a "Watch" button.
 //
+// SIGNED IN. A visitor who is signed in to humankind is sent to the channel's page in the app, where their chat,
+// their account and the rest are (John 12/18: "this page should recognize if the user in logged in and redirect
+// them to the https://app.humankind.center/media/channel/orbit page"). Asked of the app before anything plays
+// (/api/public/me, the site's own way of knowing, use-humankind-user.ts), waited for a second and a half at most
+// so a slow answer holds nobody at the door; an answer that comes later still sends them.
+//
 // One Vimeo player for everything (the SDK's loadVideo between items), so the sound setting carries from the ads
 // into the shows. No chat, no comments, no list of members: this page is the channel alone.
 "use client";
@@ -178,6 +184,13 @@ export function ChannelPlayer({ channel, name }: { channel: string; name: string
     askRef.current = ask;
     const begin = setTimeout(() => {
       void (async () => {
+        // a signed-in visitor belongs on the channel's page in the app
+        const member = fetch(`${APP}/api/public/me`, { credentials: "include", cache: "no-store" })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((body: { user?: { id?: string } | null } | null) => !!body?.user?.id, () => false);
+        void member.then((yes) => { if (yes && alive) { alive = false; window.location.replace(`${APP}/media/channel/${encodeURIComponent(channel)}`); } });
+        if (await Promise.race([member, new Promise<boolean>((r) => setTimeout(() => r(false), 1500))])) return;
+        if (!alive) return;
         let data: Feed | null = null;
         for (let attempt = 0; attempt < 3 && alive && !data; attempt++) {
           if (attempt) await new Promise((r) => setTimeout(r, 2000));
@@ -195,7 +208,7 @@ export function ChannelPlayer({ channel, name }: { channel: string; name: string
     const seen = () => { setHidden(document.hidden); if (!document.hidden) void ask(false); };
     document.addEventListener("visibilitychange", seen);
     return () => { alive = false; clearTimeout(begin); clearInterval(poll); clearInterval(second); document.removeEventListener("visibilitychange", seen); };
-  }, [feedUrl]);
+  }, [feedUrl, channel]);
 
   // ── what is on screen ─────────────────────────────────────────────────────────────────────────────────────
   const elapsed = feed ? (now - feed.base) / 1000 : 0;
