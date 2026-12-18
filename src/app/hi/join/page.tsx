@@ -13,7 +13,7 @@ import { JoinLanding, type JoinData } from "@/components/landing/join-landing";
 const APP = "https://app.humankind.center";
 
 export const metadata: Metadata = {
-  title: "humankind — a new lifestyle, raising consciousness | mind · body · soul",
+  title: { absolute: "humankind — a new lifestyle, raising consciousness | mind · body · soul" },
   description: "Live shows every week, conferences, a community and a place in Sedona. Online Access from $7 a month.",
   alternates: { canonical: "https://humankind.center/hi/join" },
   openGraph: {

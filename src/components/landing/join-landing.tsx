@@ -112,7 +112,7 @@ export function JoinLanding({ replays, shows, conferences, events, upcoming, cou
         .hk-join-top a { color:#fff; text-decoration:none; }
         .hk-join-top .brand { font-size:1.4rem; font-weight:800; letter-spacing:-0.02em; }
         .hk-join-top .signin { font-size:0.85rem; font-weight:600; padding:0.5rem 1rem; border:1px solid rgba(255,255,255,0.25); border-radius:999px; }
-        .hk-join-hero { position:relative; min-height:100dvh; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; text-align:center; padding: 0 1.5rem 4rem; overflow:hidden; }
+        .hk-join-hero { position:relative; min-height:100dvh; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; text-align:center; padding: 6rem 1.5rem 4rem; overflow:hidden; }
         .hk-join-wall { position:absolute; inset:0; display:flex; flex-direction:column; gap:12px; padding-top:1rem; transform: rotate(-4deg) scale(1.15); pointer-events:none; }
         .hk-join-row { display:flex; gap:12px; width:max-content; animation: hk-join-drift 70s linear infinite; }
         .hk-join-row:nth-child(2) { animation-duration: 90s; animation-direction: reverse; }
