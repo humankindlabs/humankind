@@ -3,6 +3,10 @@ import { useEffect } from "react";
 
 const KEY = "hk_utm";
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
+// the ad click itself (John 12/18, purchase tracking): Google's gclid / gbraid / wbraid and Meta's fbclid. Unlike the
+// utm_* (first touch wins), the LAST click wins, so a payment is credited to the ad that brought the buyer back. The
+// app keeps it in its hk_click cookie and puts it on the Stripe checkout (humankind-app lib/ads/click-meta.ts).
+const CLICK_KEYS = ["gclid", "gbraid", "wbraid", "fbclid"];
 
 /**
  * Marketing site → app attribution bridge. localStorage doesn't cross domains,
@@ -45,6 +49,16 @@ export function UtmForwarder() {
       }
       if (Object.keys(found).length && !readStored()) {
         window.localStorage.setItem(KEY, JSON.stringify({ ...found, _at: Date.now() }));
+      }
+      const clicks: Record<string, string> = {};
+      for (const k of CLICK_KEYS) {
+        const v = params.get(k);
+        if (v && /^[A-Za-z0-9._~-]{1,300}$/.test(v)) clicks[k] = v;
+      }
+      if (Object.keys(clicks).length) {
+        const kept = readStored() ?? { _at: Date.now() };
+        for (const k of CLICK_KEYS) delete (kept as Record<string, unknown>)[k];
+        window.localStorage.setItem(KEY, JSON.stringify({ ...kept, ...clicks }));
       }
     } catch { /* storage unavailable */ }
 
