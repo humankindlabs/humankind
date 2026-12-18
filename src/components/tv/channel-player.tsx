@@ -156,6 +156,8 @@ export function ChannelPlayer({ channel, name }: { channel: string; name: string
   useEffect(() => {
     let alive = true;
     session.current = sessionMarker();
+    // the player's script is fetched while the app is asked, so the first picture is not kept waiting for it
+    void loadSdk().catch(() => undefined);
     // `last`: a first load that fails is tried again before the page says so
     const ask = async (first: boolean, last = true): Promise<Feed | null> => {
       const sent = performance.now();
@@ -171,6 +173,15 @@ export function ChannelPlayer({ channel, name }: { channel: string; name: string
         // an item with a moment left is over by the time anything could play: without this an answer that lands
         // just after a change would put the item just left back on screen for that moment
         const items = data.items.length > 1 && data.items[0].startsIn + data.items[0].duration < 2 ? data.items.slice(1) : data.items;
+        // the commercials before the feed are set in the same breath as the feed, and first: set a moment later
+        // (as they were), the show came on and played for a second before the first ad took its place (John
+        // 12/18: "the pre roll should please right away - right now the live stream plays for a sec then the ads
+        // play")
+        if (first && data.preroll?.ads?.length) {
+          const pre = { ads: data.preroll.ads, index: 0 };
+          prerollRef.current = pre;
+          setPreroll(pre);
+        }
         setFeed({ items, base, wall: Date.now() - (arrived - base) });
         setNow(arrived);
         setState("playing");
@@ -196,10 +207,6 @@ export function ChannelPlayer({ channel, name }: { channel: string; name: string
           if (attempt) await new Promise((r) => setTimeout(r, 2000));
           data = await ask(true, attempt === 2);
         }
-        if (!alive || !data?.preroll?.ads?.length) return;
-        const pre = { ads: data.preroll.ads, index: 0 };
-        prerollRef.current = pre;
-        setPreroll(pre);
       })();
     }, 0);
     const poll = setInterval(() => { if (!document.hidden) void ask(false); }, POLL_MS);

@@ -55,6 +55,8 @@ export default async function TvChannelPage({ params }: PageProps) {
         </nav>
       </header>
 
+      {/* the player is Vimeo's: its address is opened early so the first picture comes sooner */}
+      <link rel="preconnect" href="https://player.vimeo.com" />
       <main>
         <ChannelPlayer channel={key} name={channel.name} />
 
