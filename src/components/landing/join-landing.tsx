@@ -17,7 +17,7 @@ const GOLD = "#F5C451";
 
 export type Poster = { id: string; title: string; still: string };
 export type Sale = { open: boolean; label: string; code: string; until: string; monthPrice: number; yearPrice: number; yearAfter: number; perMonth: number; href: string };
-export type JoinData = { replays: Poster[]; shows: Poster[]; conferences: Poster[]; events: Poster[]; counts: { members: number; replays: number; departments: number }; sale: Sale };
+export type JoinData = { replays: Poster[]; shows: Poster[]; conferences: Poster[]; events: Poster[]; upcoming: Poster[]; counts: { members: number; replays: number; departments: number }; sale: Sale };
 /** an event still to come, from the app's /api/public/homepage-data */
 export type Upcoming = { id: string; title: string; starts_at: string | null; image_url: string | null; price_label: string | null };
 /** the homepage (John 12/18: "for the homepage I really like this - https://humankind.center/hi/join"): the same page,
@@ -75,7 +75,7 @@ function Grid({ items, cols = 4, max }: { items: Poster[]; cols?: number; max: n
   );
 }
 
-export function JoinLanding({ replays, shows, conferences, events, counts, sale, home }: JoinData & { home?: HomeExtras }) {
+export function JoinLanding({ replays, shows, conferences, events, upcoming, counts, sale, home }: JoinData & { home?: HomeExtras }) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     void trackEvent("landing.page_view", "marketing", {
@@ -84,12 +84,14 @@ export function JoinLanding({ replays, shows, conferences, events, counts, sale,
     }, "humankind.center");
   }, [sale.open]);
 
-  // the wall: shows, conferences and events take turns, so every row has all three kinds
+  // the wall (John 12/18: "have the thumbnails be current ... dynamically pulling"): the events still ahead and the
+  // shows running now take turns; the past (conferences, replays, past events) only when the app sends no upcoming
+  // (a copy of the app from before it did)
   // one picture per show (a show's poster and its replays share a picture; John 11/13: Reality Shift sat twice side by side)
   const mix: Poster[] = [];
   const seen = new Set<string>();
   const keyOf = (p: Poster) => [p.still, p.title.toLowerCase().replace(/\s*(\||:|#|\bwith\b|\bep\.?\s*\d).*$/, "").trim()];
-  const pools = [shows, conferences, events, replays];
+  const pools = upcoming.length ? [upcoming, shows] : [shows, conferences, events, replays];
   for (let i = 0; mix.length < 30 && i < 30; i++) for (const pool of pools) {
     const p = pool[i];
     if (!p) continue;
@@ -292,12 +294,12 @@ export function JoinLanding({ replays, shows, conferences, events, counts, sale,
       ) : null}
 
       {/* at the center */}
-      {!home && events.length >= 4 ? (
+      {!home && (upcoming.length >= 4 || events.length >= 4) ? (
         <section className="hk-join-sec" style={{ paddingTop: "2rem" }}>
           <div className="hk-join-wrap">
-            <h2 className="hk-join-h2">At the center in Sedona.</h2>
+            <h2 className="hk-join-h2">Coming up at the center.</h2>
             <p className="hk-join-p">Music, dance, meditation, sound and ceremony. Come when you can; watch when you can&apos;t.</p>
-            <Grid items={events} max={8} />
+            <Grid items={upcoming.length >= 4 ? upcoming : events} max={8} />
           </div>
         </section>
       ) : null}

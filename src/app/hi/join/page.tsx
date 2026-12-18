@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 const EMPTY: JoinData = {
-  replays: [], shows: [], conferences: [], events: [],
+  replays: [], shows: [], conferences: [], events: [], upcoming: [],
   counts: { members: 0, replays: 0, departments: 0 },
   sale: { open: false, label: "", code: "", until: "", monthPrice: 11, yearPrice: 111, yearAfter: 111, perMonth: 10, href: `${APP}/register?tier=online` },
 };
@@ -41,6 +41,7 @@ async function getData(): Promise<JoinData> {
       shows: Array.isArray(d.shows) ? d.shows : [],
       conferences: Array.isArray(d.conferences) ? d.conferences : [],
       events: Array.isArray(d.events) ? d.events : [],
+      upcoming: Array.isArray(d.upcoming) ? d.upcoming : [],
       counts: d.counts ?? EMPTY.counts,
       sale: d.sale ?? EMPTY.sale,
     };

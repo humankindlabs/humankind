@@ -43,7 +43,7 @@ export default async function HomePage() {
   ]);
 
   const data: JoinData = {
-    replays: list(posters?.replays), shows: list(posters?.shows), conferences: list(posters?.conferences), events: list(posters?.events),
+    replays: list(posters?.replays), shows: list(posters?.shows), conferences: list(posters?.conferences), events: list(posters?.events), upcoming: list(posters?.upcoming),
     counts: (posters?.counts as JoinData["counts"]) ?? { members: 0, replays: 0, departments: 0 },
     sale: (posters?.sale as JoinData["sale"]) ?? SALE_NONE,
   };
