@@ -31,9 +31,9 @@ export const pageMeta = {
 
   // ── Public marketing pages ──
   home: {
-    title: `${SITE_NAME} — Conscious Community in Sedona`,
-    description: "Live events, conscious gatherings, and a global streaming community rooted in Sedona, AZ. Join seekers, creators, and explorers.",
-    openGraph: { ...baseOG, url: SITE_URL },
+    title: { absolute: "humankind — a new lifestyle, raising consciousness | mind · body · soul" },
+    description: "Live shows every week, courses at your own pace, two 24/7 channels and a community that gathers in person. Start free.",
+    openGraph: { ...baseOG, url: SITE_URL, title: "humankind — a new lifestyle, raising consciousness", description: "Live shows every week, courses at your own pace, two 24/7 channels and a community that gathers in person." },
     twitter: baseTwitter,
   },
 

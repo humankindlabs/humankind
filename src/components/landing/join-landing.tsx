@@ -227,7 +227,7 @@ export function JoinLanding({ replays, shows, conferences, events, counts, sale,
         <section className="hk-join-sec">
           <div className="hk-join-wrap">
             <h2 className="hk-join-h2">Live every week.</h2>
-            <p className="hk-join-p">Shows from the room in Sedona, live and in the chat, then in the library.</p>
+            <p className="hk-join-p">Shows from our room, live and in the chat, then in the library.</p>
             <Grid items={shows} max={12} />
           </div>
         </section>
@@ -349,7 +349,7 @@ function HomeSections({ home }: { home: HomeExtras }) {
   const cards = [
     { key: "free", title: "Free", price: "$0", per: "", alt: "", text: "Free replays and public live streams, your profile, messages and wallet, and your own link that earns 20% on members you bring.", button: "Start free", href: `${APP}/register?tier=free` },
     { key: "online", title: "Online Access", price: `$${p.onlineMonth}`, per: "/mo", alt: `or $${p.onlineYear} a year`, text: "Every live stream and the full replay library, member-only streams and chat, on your phone, the web and your TV.", button: "Choose Online Access", href: `${APP}/register?tier=online` },
-    { key: "courses", title: "Online Access + all courses", price: `$${p.allMonth}`, per: "/mo", alt: `or $${p.allYear} a year`, text: "Everything in Online Access, plus every course library: a growing library of more than seventy courses, at your own pace.", button: "Start learning", href: `${APP}/learn/join?${new URLSearchParams({ plan: "online", library: "all", every: "year", step: "3" })}`, popular: true },
+    { key: "courses", title: "Online Access + all courses", price: `$${p.allMonth}`, per: "/mo", alt: `or $${p.allYear} a year`, text: "Everything in Online Access, plus every course library: a growing library of more than seventy courses, at your own pace.", button: "Start learning", href: `${APP}/learn/join?${new URLSearchParams({ plan: "online", library: "all", every: "month", step: "3" })}`, popular: true },
     { key: "full", title: "Full Membership", price: `$${p.fullMonth}`, per: "/mo", alt: "", text: "Everything online, plus in-person events at the center, a vote in community decisions, 7% off stays, and 50% on members you bring.", button: "Choose Full Membership", href: `${APP}/register?tier=full` },
   ];
   return (
@@ -426,15 +426,15 @@ function HomeSections({ home }: { home: HomeExtras }) {
           <h2 className="hk-join-h2">Two channels. Always on.</h2>
           <p className="hk-join-p">Turn on humankind any hour of the day, on your phone, the web or your TV.</p>
           <div className="hk-home-chans">
-            <a className="hk-home-chan" href={`${APP}/media/channel/live-broadcast`} style={{ background: "linear-gradient(160deg, rgba(255,138,61,0.16), #0D0805 70%)", border: "1px solid rgba(255,138,61,0.35)" }}>
+            <a className="hk-home-chan" href={`${APP}/register?tier=online&redirect=${encodeURIComponent("/media/live-broadcast")}`} style={{ background: "linear-gradient(160deg, rgba(255,138,61,0.16), #0D0805 70%)", border: "1px solid rgba(255,138,61,0.35)" }}>
               <RootWordmark title="ROOT" className="root" />
               <p>Our members&apos; channel, 24/7: the showcases, music and dance nights, and the shows our members make.</p>
-              <span style={{ color: "#FF8A3D" }}>Watch ROOT →</span>
+              <span style={{ color: "#FF8A3D" }}>Watch ROOT with Online Access →</span>
             </a>
-            <a className="hk-home-chan" href={`${APP}/media/channel/orbit`} style={{ background: "linear-gradient(160deg, rgba(95,212,255,0.16), #05060D 70%)", border: "1px solid rgba(95,212,255,0.35)" }}>
+            <a className="hk-home-chan" href={`${APP}/register?tier=free&redirect=${encodeURIComponent("/media/channel/orbit")}`} style={{ background: "linear-gradient(160deg, rgba(95,212,255,0.16), #05060D 70%)", border: "1px solid rgba(95,212,255,0.35)" }}>
               <OrbitWordmark title="ORBIT" className="orbit" />
-              <p>Free to everyone, 24/7: our shows around the clock, here and on YouTube.</p>
-              <span style={{ color: "#5FD4FF" }}>Watch ORBIT →</span>
+              <p>Free, 24/7: our shows around the clock, here with a free account and on YouTube.</p>
+              <span style={{ color: "#5FD4FF" }}>Watch ORBIT free →</span>
             </a>
           </div>
         </div>

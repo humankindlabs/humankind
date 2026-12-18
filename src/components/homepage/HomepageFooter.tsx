@@ -3,7 +3,7 @@ import Link from "next/link";
 
 const NAV_LINKS = [
   { label: "Our Vision",            href: "/our-vision" },
-  { label: "What Is Humankind?",    href: "/what-is-humankind" },
+  { label: "What is humankind?",    href: "/what-is-humankind" },
   { label: "How it works",          href: "/how-it-works" },
   { label: "Courses",               href: "/hi/courses" },
   { label: "Blog",                  href: "/blog" },
@@ -86,7 +86,7 @@ export function HomepageFooter() {
             humankind
           </p>
           <p style={{ fontSize: "0.8125rem", color: "rgba(255,255,255,0.3)", marginTop: "0.25rem" }}>
-            Conscious Community · Sedona, AZ
+            this is humankind · mind · body · soul
           </p>
         </div>
 
@@ -137,7 +137,7 @@ export function HomepageFooter() {
 
         {/* Address + phone */}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem" }}>
-          <p style={{ fontSize: "0.9375rem", fontWeight: 600, color: "#fff" }}>Humankind Center</p>
+          <p style={{ fontSize: "0.9375rem", fontWeight: 600, color: "#fff" }}>Visit us at humankind</p>
           <p style={{ fontSize: "0.875rem", color: "rgba(255,255,255,0.4)", lineHeight: 1.6 }}>
             1730 W State Rte 89A Suite 7<br />Sedona, AZ 86336
           </p>
@@ -160,7 +160,7 @@ export function HomepageFooter() {
         maxWidth: "1200px", margin: "0 auto",
       }}>
         <p style={{ fontSize: "0.8125rem", color: "rgba(255,255,255,0.25)" }}>
-          © {new Date().getFullYear()} Humankind Center. All rights reserved.
+          © {new Date().getFullYear()} humankind. All rights reserved.
         </p>
         <div style={{ display: "flex", gap: "1.5rem" }}>
           <Link href="/privacy" style={{ fontSize: "0.8125rem", color: "rgba(255,255,255,0.25)", textDecoration: "none" }}>Privacy Policy</Link>
