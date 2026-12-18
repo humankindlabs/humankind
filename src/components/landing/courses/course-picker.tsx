@@ -82,6 +82,29 @@ export type PickerCopy = {
   after: string;
   /** shown while Learn is switched off in the app: nothing can be bought yet */
   soon: string;
+  /** the three ready-made plans over the picker (John 12/18, after Angel's plan page: one price per plan) */
+  quick: {
+    oneTitle: string;
+    allTitle: string;
+    fullTitle: string;
+    popular: string;
+    /** the sum under a plan's price; {membership} {libraries} are prices with their period */
+    oneSum: string;
+    allSum: string;
+    fullSum: string;
+    /** for a member already paying: the libraries alone */
+    memberSum: string;
+    oneFeatures: string[];
+    allFeatures: string[];
+    fullFeatures: string[];
+    which: string;
+    button: string;
+    /** the button that opens the picker below, and the one that closes it */
+    own: string;
+    ownClose: string;
+    /** under the plans until midnight Arizona, December 31 (John's price promise) */
+    lock: string;
+  };
 };
 
 type Every = "month" | "year";
@@ -127,12 +150,18 @@ export function CoursePicker({
   const [singles, setSingles] = useState<string[]>([]);
   /** All libraries ticked itself; enough single ones ticked comes to the same (`reached`, below) */
   const [allTicked, setAll] = useState(false);
+  /** the library the One library plan is for; the picker (build your own) is closed until asked for */
+  const [oneLib, setOneLib] = useState<string>(() => libraries[0]?.key ?? "");
+  const [own, setOwn] = useState(false);
 
   useEffect(() => {
     const onPick = (e: Event) => {
       const key = (e as CustomEvent<string>).detail;
       if (key === "all") { setAll(true); return; }
-      if (libraries.some((l) => l.key === key)) setSingles((was) => (was.includes(key) ? was : [...was, key]));
+      if (libraries.some((l) => l.key === key)) {
+        setSingles((was) => (was.includes(key) ? was : [...was, key]));
+        setOneLib(key);   // the One library plan offers the one chosen on its card
+      }
     };
     window.addEventListener(PICK, onPick);
     return () => window.removeEventListener(PICK, onPick);
@@ -184,6 +213,38 @@ export function CoursePicker({
     q.set("step", "3");
     return `${app}/learn/join?${q}`;
   })();
+
+  // the ready-made plans: one total each, the membership in it (a member already paying sees the libraries alone)
+  const online = plans.find((p) => p.key === "online") ?? null;
+  const fullPlan = plans.find((p) => p.key === "full") ?? null;
+  const onlineCents = online?.[every] ?? null;
+  const link = (q: Record<string, string>) => `${app}/learn/join?${new URLSearchParams({ ...q, step: "3" })}`;
+  const lockOn = Date.now() < Date.UTC(2027, 0, 1, 7);   // midnight Arizona, January 1
+  type Quick = { key: string; title: string; cents: number; per: string; sum: string; features: string[]; href: string; popular?: boolean; which?: boolean };
+  const quick: Quick[] = [];
+  if (paying || onlineCents != null) {
+    const memberSum = (lib: number) => fill(copy.quick.memberSum, { libraries: `${money(lib)} ${per}` });
+    quick.push({
+      key: "one", title: copy.quick.oneTitle, cents: (paying ? 0 : onlineCents ?? 0) + prices.one[every], per,
+      sum: paying ? memberSum(prices.one[every]) : fill(copy.quick.oneSum, { membership: money(onlineCents ?? 0), libraries: `${money(prices.one[every])} ${per}` }),
+      features: copy.quick.oneFeatures, which: true,
+      href: link({ ...(paying ? {} : { plan: "online" }), library: oneLib, every }),
+    });
+    quick.push({
+      key: "all", title: copy.quick.allTitle, cents: (paying ? 0 : onlineCents ?? 0) + prices.all[every], per, popular: true,
+      sum: paying ? memberSum(prices.all[every]) : fill(copy.quick.allSum, { membership: money(onlineCents ?? 0), libraries: `${money(prices.all[every])} ${per}` }),
+      features: fill(copy.quick.allFeatures.join("\n"), { libraries: libraries.length, courses: courses(totalCourses) }).split("\n"),
+      href: link({ ...(paying ? {} : { plan: "online" }), library: "all", every }),
+    });
+  }
+  // Full is paid by the month only (John 12/16): its plan says so, whichever period is picked above
+  if (!paying && fullPlan?.month != null) {
+    quick.push({
+      key: "full", title: copy.quick.fullTitle, cents: fullPlan.month + prices.all.month, per: `${copy.perMonth} · ${copy.monthlyOnly}`,
+      sum: fill(copy.quick.fullSum, { membership: money(fullPlan.month), libraries: `${money(prices.all.month)} ${copy.perMonth}` }),
+      features: copy.quick.fullFeatures, href: link({ plan: "full", library: "all", every: "month" }),
+    });
+  }
 
   const toggle = (key: string) => setSingles((was) => (was.includes(key) ? was.filter((k) => k !== key) : [...was, key]));
 
@@ -260,7 +321,24 @@ export function CoursePicker({
         .hk-pk-cta[aria-disabled] { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.5); box-shadow: none; pointer-events: none; }
         .hk-pk-after { margin: 0.9rem 0 0; font-size: 0.86rem; line-height: 1.55; color: rgba(255,255,255,0.5); }
         .hk-pk-soon { margin: 0 auto 1.5rem; max-width: 640px; padding: 0.7rem 1.1rem; border-radius: 12px; border: 1px solid rgba(12,176,1,0.35); background: rgba(12,176,1,0.07); font-size: 0.95rem; color: rgba(255,255,255,0.88); text-align: center; }
+        .hk-pk-quick { margin-top: 1.6rem; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 0.9rem; align-items: stretch; }
+        .hk-pk-q { position: relative; display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); border-radius: 18px; padding: 1.4rem 1.25rem 1.3rem; }
+        .hk-pk-q[data-pop] { border: 2px solid ${GREEN}; background: rgba(12,176,1,0.08); box-shadow: 0 18px 50px rgba(12,176,1,0.16); }
+        .hk-pk-q-pop { position: absolute; top: -0.8rem; left: 50%; transform: translateX(-50%); white-space: nowrap; background: ${GREEN}; color: #fff; font-size: 0.76rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.3rem 0.8rem; border-radius: 99px; }
+        .hk-pk-q strong { font-size: 1.15rem; font-weight: 800; color: #fff; }
+        .hk-pk-q-price { margin-top: 0.5rem; font-size: 2rem; font-weight: 800; color: #fff; letter-spacing: -0.01em; line-height: 1.1; }
+        .hk-pk-q-price small { font-size: 0.86rem; font-weight: 600; color: rgba(255,255,255,0.55); letter-spacing: 0; }
+        .hk-pk-q-sum { margin-top: 0.35rem; font-size: 0.84rem; line-height: 1.45; color: rgba(255,255,255,0.55); }
+        .hk-pk-q-which { margin-top: 0.85rem; display: grid; gap: 0.35rem; font-size: 0.84rem; font-weight: 600; color: rgba(255,255,255,0.75); }
+        .hk-pk-q-which select { font: inherit; font-size: 0.95rem; color: #fff; background: #0b0e2a; border: 1px solid rgba(255,255,255,0.25); border-radius: 10px; padding: 0.55rem 0.7rem; }
+        .hk-pk-q ul { list-style: none; margin: 0.9rem 0 1.2rem; padding: 0; display: grid; gap: 0.4rem; }
+        .hk-pk-q li { display: flex; gap: 0.45rem; font-size: 0.9rem; line-height: 1.4; color: rgba(255,255,255,0.8); }
+        .hk-pk-q-cta { margin-top: auto; text-align: center; }
+        .hk-pk-lock { margin: 1.1rem 0 0; text-align: center; font-size: 0.95rem; font-weight: 600; color: #E9C46A; }
+        .hk-pk-own { border: 0; background: none; font-family: inherit; font-size: 0.95rem; font-weight: 700; color: #7CE676; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+        .hk-pk-own:focus-visible { outline: 2px solid #5ab8ff; outline-offset: 3px; }
         @media (max-width: 760px) {
+          .hk-pk-quick { grid-template-columns: minmax(0, 1fr); gap: 1.3rem; }
           .hk-pk-plans { grid-template-columns: minmax(0, 1fr); }
           /* a card at phone width: the picture, then the words, then the price with the tick box beside it
              (John 12/14, of mindvalley.com's list on a phone: "this is the view for the phone") */
@@ -290,6 +368,49 @@ export function CoursePicker({
         {yearMonths > 0 ? <span style={{ fontSize: "0.88rem", color: "rgba(255,255,255,0.55)" }}>{fill(copy.yearlyNote, { months: yearMonths })}</span> : null}
       </div>
 
+      {/* the three ready-made plans: one price each, straight on to the app's confirm step */}
+      {quick.length ? (
+        <div className="hk-pk-quick" style={{ "--n": quick.length } as React.CSSProperties}>
+          {quick.map((q) => (
+            <div key={q.key} className="hk-pk-q" data-pop={q.popular || undefined}>
+              {q.popular ? <span className="hk-pk-q-pop">{copy.quick.popular}</span> : null}
+              <strong>{q.title}</strong>
+              <span className="hk-pk-q-price">{money(q.cents)}<small> {q.per}</small></span>
+              <span className="hk-pk-q-sum">{q.sum}</span>
+              {q.which && libraries.length > 1 ? (
+                <label className="hk-pk-q-which">
+                  <span>{copy.quick.which}</span>
+                  <select value={oneLib} onChange={(e) => setOneLib(e.target.value)}>
+                    {libraries.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
+                  </select>
+                </label>
+              ) : null}
+              <ul>{q.features.map((f) => <li key={f}><Tick />{f}</li>)}</ul>
+              <a
+                className="hk-pk-cta hk-pk-q-cta"
+                href={open ? q.href : undefined}
+                role={open ? undefined : "link"}
+                aria-disabled={!open || undefined}
+                data-hk-event="landing.plan"
+                data-hk-tier={q.key === "one" ? oneLib : "all"}
+                data-hk-every={q.key === "full" ? "month" : every}
+                data-hk-action={paying ? "member" : q.key === "full" ? "full" : "online"}
+                data-hk-where="quick"
+              >
+                {copy.quick.button}
+              </a>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {quick.length && lockOn ? <p className="hk-pk-lock">{copy.quick.lock}</p> : null}
+      {quick.length ? (
+        <p style={{ textAlign: "center", margin: "1.6rem 0 0" }}>
+          <button type="button" className="hk-pk-own" aria-expanded={own} onClick={() => setOwn((o) => !o)}>{own ? copy.quick.ownClose : copy.quick.own}</button>
+        </p>
+      ) : null}
+
+      {!quick.length || own ? (<>
       {/* 1. the membership */}
       <div className="hk-pk-step"><h3>{copy.membershipStep}</h3><p>{paying ? copy.memberHint : copy.membershipHint}</p></div>
       {paying ? (
@@ -416,6 +537,7 @@ export function CoursePicker({
         </div>
         <p className="hk-pk-after">{copy.after}</p>
       </div>
+      </>) : null}
     </div>
   );
 }

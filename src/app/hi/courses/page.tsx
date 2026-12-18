@@ -174,8 +174,8 @@ const LIBRARY_COPY: Record<string, { hue: number; head: string; points: string[]
 
 const PICKER_HEAD = {
   eyebrow: "Get started today",
-  title: "Pick a library, or take them all",
-  intro: "Choose your membership and the libraries you want. Pay by the month or the year, and cancel any time.",
+  title: "Pick a plan and start learning",
+  intro: "Each plan includes the humankind membership your courses need. Pay by the year or the month, and cancel any time.",
 };
 
 const PICKER: PickerCopy = {
@@ -221,6 +221,24 @@ const PICKER: PickerCopy = {
   after: "Next you sign in or make your account, then confirm and pay. Your membership and your libraries show on your statement as separate lines.",
   /** shown over the picker while Learn is switched off in the app: nothing can be bought yet */
   soon: "Courses open soon. This is a look at what is coming.",
+  quick: {
+    oneTitle: "One library",
+    allTitle: "All libraries",
+    fullTitle: "Full + all libraries",
+    popular: "Most popular",
+    oneSum: "Online Access {membership} + one library {libraries}",
+    allSum: "Online Access {membership} + all libraries {libraries}",
+    fullSum: "Full Membership {membership} + all libraries {libraries}",
+    memberSum: "Your membership is in place: you pay {libraries} for the libraries",
+    oneFeatures: ["Every course in the library you pick", "Every livestream and the full replay library", "A certificate for each course"],
+    allFeatures: ["All {libraries} libraries, {courses}", "Every new course included", "Every livestream and the full replay library"],
+    fullFeatures: ["Everything in All libraries", "In-person events at humankind", "A vote in how the community is run"],
+    which: "Which library?",
+    button: "Start",
+    own: "Or build your own plan",
+    ownClose: "Hide build your own",
+    lock: "Join by December 31 and keep today's price for as long as you keep your library.",
+  },
 };
 
 /** tokens: {membershipMonth} {membershipYear} {oneMonth} {oneYear} {exampleTotal} */
