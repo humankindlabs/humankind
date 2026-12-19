@@ -27,6 +27,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useViewReport, type ViewItem } from "./use-view-report";
 import { OrbitIcon } from "@/components/brand/channel-marks";
 
 const APP = (process.env.NEXT_PUBLIC_APP_URL || "https://app.humankind.center").replace(/\/+$/, "");
@@ -409,6 +410,16 @@ export function ChannelPlayer({ channel, name }: { channel: string; name: string
     reported.current.add(once);
     void fetch(`${APP}/api/ads/play`, { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ adId, surface: "web", session: session.current }) }).catch(() => undefined);
   }, [adId, onScreenId, adPlaying, hidden]);
+
+  // ── the view, told to the app's analytics while its video is really playing (use-view-report.ts) ──────────
+  const viewing: ViewItem | null = !onScreen || !onScreenId || playingId !== onScreenId ? null
+    : onScreen.from === "preroll"
+      ? { id: onScreen.id, videoId: onScreen.ad.videoId, title: onScreen.ad.title, duration: onScreen.ad.duration, commercial: true, offset: 0 }
+      : onScreen.item.videoId
+        ? { id: onScreen.id, videoId: onScreen.item.videoId, title: onScreen.item.title, duration: onScreen.item.duration, commercial: onScreen.item.kind === "ad", offset: onScreen.offset }
+        : null;
+  // the app's slug for ORBIT is "youtube" (its features/broadcast/channel-names.ts); the address here says ORBIT
+  useViewReport(channel.toLowerCase() === "orbit" ? "youtube" : channel.toLowerCase(), viewing, position);
 
   // ── the buttons ───────────────────────────────────────────────────────────────────────────────────────────
   const soundOn = () => {
