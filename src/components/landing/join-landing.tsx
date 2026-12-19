@@ -8,6 +8,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { HomepageFooter } from "@/components/homepage/HomepageFooter";
 import { trackEvent } from "@/lib/analytics/client";
+import { useHumankindUser } from "@/hooks/use-humankind-user";
 import { OrbitWordmark, RootWordmark } from "@/components/brand/channel-marks";
 import { SectionCourses } from "@/components/homepage/sections/SectionCourses";
 
@@ -341,6 +342,8 @@ function when(iso: string | null): string {
 
 /** the homepage's own parts, under the top: the plans, what's coming up, the two channels, the courses */
 function HomeSections({ home }: { home: HomeExtras }) {
+  // signed in to humankind (the menu's own way of knowing): the ORBIT card's link is then the app's
+  const member = !!useHumankindUser().user;
   const { prices: p, upcoming } = home;
   // the site's UtmForwarder has already put the ad click and first-touch tags on the link (it runs first, on capture)
   const plan = (tier: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -434,11 +437,21 @@ function HomeSections({ home }: { home: HomeExtras }) {
               <span style={{ color: "#FF8A3D" }}>Watch ROOT with Online Access →</span>
             </a>
             {/* ORBIT plays on the site itself with no account (John 12/18: "yes let ORBIT play with no account ... have it in humankind.center/tv/ORBIT") */}
-            <Link className="hk-home-chan" href="/tv/ORBIT" style={{ background: "linear-gradient(160deg, rgba(95,212,255,0.16), #05060D 70%)", border: "1px solid rgba(95,212,255,0.35)" }}>
-              <OrbitWordmark title="ORBIT" className="orbit" />
-              <p>Free, 24/7: our shows around the clock, right here with no account, and on YouTube.</p>
-              <span style={{ color: "#5FD4FF" }}>Watch ORBIT now →</span>
-            </Link>
+            {/* a signed-in member's link is ORBIT in the app itself, so no page loads only to send them on (John 12/18:
+                "can we write something that the link itself is different instead of doing it on the page") */}
+            {member ? (
+              <a className="hk-home-chan" href={`${APP}/media/channel/orbit`} style={{ background: "linear-gradient(160deg, rgba(95,212,255,0.16), #05060D 70%)", border: "1px solid rgba(95,212,255,0.35)" }}>
+                <OrbitWordmark title="ORBIT" className="orbit" />
+                <p>Free, 24/7: our shows around the clock, in the app and on YouTube.</p>
+                <span style={{ color: "#5FD4FF" }}>Watch ORBIT now →</span>
+              </a>
+            ) : (
+              <Link className="hk-home-chan" href="/tv/ORBIT" prefetch={false} style={{ background: "linear-gradient(160deg, rgba(95,212,255,0.16), #05060D 70%)", border: "1px solid rgba(95,212,255,0.35)" }}>
+                <OrbitWordmark title="ORBIT" className="orbit" />
+                <p>Free, 24/7: our shows around the clock, right here with no account, and on YouTube.</p>
+                <span style={{ color: "#5FD4FF" }}>Watch ORBIT now →</span>
+              </Link>
+            )}
           </div>
         </div>
       </section>

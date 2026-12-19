@@ -25,6 +25,17 @@ async redirects() {
         destination: "https://app.humankind.center/media",
         permanent: true,
       },
+      // ORBIT with no account (/tv/ORBIT) is for people with no account: a visitor who carries the humankind sign-in
+      // (the app's session cookie, kept on .humankind.center so every humankind site sees it; whole, or in pieces
+      // when it is long) is sent to ORBIT in the app before any page is made (John 12/18: "have the page do it if
+      // the user try to go directly to the page while logged in with out showing the page then doing redirect").
+      // Temporary, so a browser never remembers it for the same person signed out.
+      ...["sb-jikugigedrzlnwbtgxyo-auth-token", "sb-jikugigedrzlnwbtgxyo-auth-token.0"].map((key) => ({
+        source: "/tv/:channel(orbit|ORBIT|Orbit)",
+        has: [{ type: "cookie" as const, key }],
+        destination: "https://app.humankind.center/media/channel/orbit",
+        permanent: false,
+      })),
       {
         source: "/about-us",
         destination: "https://humankind.center/what-is-humankind",
