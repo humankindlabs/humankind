@@ -25,9 +25,26 @@ const NAV_LINKS = [
 
 export function MarketingNav() {
   const { user, loading } = useHumankindUser();
+  // In a window too narrow for the links in one line they are behind a menu button, never wrapped onto two lines
+  // (John 12/18, with a picture of the bar at 970 px: "the menu doesn't look clean in a smaller window"). A phone
+  // has the same button, where the links used to be left out altogether.
+  const [menu, setMenu] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: MouseEvent) => { if (navRef.current && !navRef.current.contains(e.target as Node)) setMenu(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
 
   return (
     <nav
+      ref={navRef}
       style={{
         position: "sticky",
         top: 0,
@@ -56,6 +73,7 @@ export function MarketingNav() {
           letterSpacing: "-0.01em",
           color: "#fff",
           lineHeight: 1,
+          flexShrink: 0,
         }}
       >
         humankind
@@ -76,6 +94,7 @@ export function MarketingNav() {
             color: "rgba(255,255,255,0.7)",
             textDecoration: "none",
             fontWeight: 500,
+            whiteSpace: "nowrap",
           } as const;
           return "external" in l && l.external ? (
             <a key={l.href} href={l.href} target="_blank" rel="noopener" style={style}>
@@ -90,7 +109,7 @@ export function MarketingNav() {
       </div>
 
       {/* Right side */}
-      <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", minHeight: "44px" }}>
+      <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", minHeight: "44px", flexShrink: 0 }}>
         {loading ? (
           <NavSkeleton />
         ) : user ? (
@@ -98,12 +117,59 @@ export function MarketingNav() {
         ) : (
           <SignedOutButtons />
         )}
+        <button
+          type="button"
+          className="hk-nav-menu-btn"
+          aria-label={menu ? "Close menu" : "Open menu"}
+          aria-expanded={menu}
+          aria-controls="hk-nav-panel"
+          onClick={() => setMenu((v) => !v)}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            {menu ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+          </svg>
+        </button>
       </div>
 
+      {menu ? (
+        <div id="hk-nav-panel" className="hk-nav-panel">
+          {NAV_LINKS.map((l) =>
+            "external" in l && l.external ? (
+              <a key={l.href} href={l.href} target="_blank" rel="noopener" onClick={() => setMenu(false)}>{l.label}</a>
+            ) : (
+              <Link key={l.href} href={l.href} onClick={() => setMenu(false)}>{l.label}</Link>
+            ),
+          )}
+          {/* on a phone the bar has no room for Sign in: it is here */}
+          {!loading && !user ? <a className="hk-nav-panel-signin" href={`${APP_URL}/login`}>Sign in</a> : null}
+        </div>
+      ) : null}
+
       <style>{`
-        @media (max-width: 720px) {
+        .hk-nav-menu-btn { display: none; width: 44px; height: 44px; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: rgba(255,255,255,0.85); cursor: pointer; }
+        .hk-nav-menu-btn:hover { background: rgba(255,255,255,0.06); }
+        .hk-nav-panel { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; padding: 0.25rem 1.5rem 0.75rem; background: rgba(0, 3, 28, 0.98); border-bottom: 1px solid rgba(255,255,255,0.08); box-shadow: 0 18px 40px rgba(0,0,0,0.45); }
+        .hk-nav-panel a { padding: 0.9rem 0; font-size: 1rem; font-weight: 500; color: rgba(255,255,255,0.85); text-decoration: none; border-top: 1px solid rgba(255,255,255,0.06); }
+        .hk-nav-panel a:first-child { border-top: 0; }
+        .hk-nav-panel a:hover { color: #fff; }
+        .hk-nav-panel a.hk-nav-panel-signin { display: none; }
+        /* the links need about 1,150 px in one line beside a signed-in member's name: closer together first, then
+           behind the menu button */
+        @media (max-width: 1280px) {
+          .hk-marketing-nav-links { gap: 1.25rem !important; }
+          .hk-user-widget-email { display: none; }
+        }
+        @media (max-width: 1100px) {
           .hk-marketing-nav-links { display: none !important; }
+          .hk-nav-menu-btn { display: inline-flex; }
+          .hk-nav-panel { display: flex; }
+        }
+        @media (max-width: 720px) {
           .hk-user-widget-info { display: none !important; }
+        }
+        @media (max-width: 480px) {
+          .hk-nav-signin { display: none; }
+          .hk-nav-panel a.hk-nav-panel-signin { display: block; }
         }
         @keyframes hk-pulse {
           0%, 100% { opacity: 0.5; }
@@ -140,12 +206,14 @@ function SignedOutButtons() {
     <>
       <a
         href={`${APP_URL}/login`}
+        className="hk-nav-signin"
         style={{
           fontSize: "0.875rem",
           color: "rgba(255,255,255,0.7)",
           textDecoration: "none",
           padding: "0.5rem 0.75rem",
           fontWeight: 500,
+          whiteSpace: "nowrap",
         }}
       >
         Sign in
@@ -160,6 +228,7 @@ function SignedOutButtons() {
           fontSize: "0.875rem",
           fontWeight: 600,
           textDecoration: "none",
+          whiteSpace: "nowrap",
         }}
       >
         Join Free
@@ -239,9 +308,9 @@ function UserWidget({ user }: { user: HumankindUser }) {
         title="Open menu"
       >
         <div style={{ textAlign: "right", lineHeight: 1.2 }} className="hk-user-widget-info">
-          <p style={{ margin: 0, fontSize: "0.875rem", fontWeight: 500, color: "#fff" }}>{fullName}</p>
+          <p style={{ margin: 0, fontSize: "0.875rem", fontWeight: 500, color: "#fff", whiteSpace: "nowrap" }}>{fullName}</p>
           {user.email && (
-            <p style={{ margin: 0, fontSize: "0.75rem", color: "rgba(255,255,255,0.5)" }}>{user.email}</p>
+            <p className="hk-user-widget-email" style={{ margin: 0, fontSize: "0.75rem", color: "rgba(255,255,255,0.5)", whiteSpace: "nowrap" }}>{user.email}</p>
           )}
         </div>
 
