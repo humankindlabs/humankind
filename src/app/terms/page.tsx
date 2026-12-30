@@ -34,6 +34,16 @@ We reserve the right to change membership pricing with 30 days notice. Continued
 Event ticket purchases are generally non-refundable unless an event is cancelled by Humankind.`,
   },
   {
+    // the app's purchase window links here (/terms#purchased-titles)
+    id: "purchased-titles",
+    title: "Purchased Titles & Channel Subscriptions",
+    content: `Some videos on humankind are offered for purchase on their own, and some channels are offered as a subscription added to a paid membership. When you purchase a title, you are purchasing access to watch it on humankind. You are not purchasing the content itself, a copy of it, or any ownership of it. Nothing on humankind is rented for a set period or sold to keep.
+
+All content is subject to leaving the humankind library: a partner may withdraw it, a license may end, or we may remove it. Your access to a title you purchased lasts for as long as that title is in the library. Before a title that has been purchased leaves the library, we give those who purchased it at least 30 days' notice, by email or in the app. Titles that come with a membership or a channel subscription may be added or removed at any time.
+
+A channel subscription requires a paid humankind membership. It is billed with that membership and ends when the membership ends.`,
+  },
+  {
     title: "Humankind Stay — Bookings & Hosting",
     content: `Humankind Stay (stay.humankind.center) is a platform that connects guests with hosts offering accommodations and experiences. When you book or list a stay, you agree to the following:
 
@@ -158,7 +168,7 @@ export default function TermsPage() {
             Terms of Use
           </h1>
           <p style={{ fontSize: "0.9375rem", color: "rgba(255,255,255,0.4)" }}>
-            Last updated: June 2026
+            Last updated: December 29, 2026
           </p>
           <p style={{ fontSize: "1rem", color: "rgba(255,255,255,0.55)", lineHeight: 1.75, marginTop: "1.25rem" }}>
             These Terms of Use govern your access to and use of the Humankind platform and services — the member app, marketing site, Humankind Stay, our connected-TV apps, and our email and SMS communications. Please read them carefully before using our platform.
@@ -167,7 +177,7 @@ export default function TermsPage() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: "3rem" }}>
           {SECTIONS.map((s, i) => (
-            <div key={i}>
+            <div key={i} id={"id" in s ? s.id : undefined} style={{ scrollMarginTop: "6rem" }}>
               <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "#fff", marginBottom: "1rem", display: "flex", alignItems: "center", gap: "0.75rem" }}>
                 <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#0CB001", background: "rgba(12,176,1,0.1)", border: "1px solid rgba(12,176,1,0.2)", borderRadius: "0.375rem", padding: "0.125rem 0.5rem", flexShrink: 0 }}>
                   {String(i + 1).padStart(2, "0")}
